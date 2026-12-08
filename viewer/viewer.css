@@ -164,8 +164,9 @@ details ul.rel li b { font-weight: 600; margin-right: 4px; }
 .uxs-credit:hover { color: var(--ink); } .uxs-credit:hover span { color: var(--muted); }
 /* in the panel: a footer that stays at the bottom, whether the panel's content is short or scrolls */
 .left { display: flex; flex-direction: column; }
-.left-body { flex: 1 0 auto; }
-.left > .uxs-credit { position: sticky; bottom: 0; margin: 24px -40px -44px; padding: 12px 40px 14px; background: var(--panel); border-top: 1px solid var(--line); }
+.left-body { flex: 1 0 auto; padding-bottom: 44px; }
+.left { padding-bottom: 0; }
+.left > .uxs-credit { position: sticky; bottom: 0; margin: 0 -40px; padding: 12px 40px 14px; background: var(--panel); border-top: 1px solid var(--line); }
 .index-foot { margin-top: 40px; }
 
 /* Full screen */
