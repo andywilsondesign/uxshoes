@@ -95,21 +95,45 @@
     var rc = 0.85 * W, rm = 1.15 * W;
     return { d: d, px: px, py: py, rc: rc, rm: rm, zone: d <= rc ? "easy" : d <= rm ? "stretch" : "out" };
   }
+  /* The thumb has three bones (metacarpal, from off the edge; proximal; distal, with the nail) and bends at its
+     two joints to put its tip on the pointer: reaching far it straightens, close in it folds, as a real thumb
+     does. Solved by cyclic coordinate descent, a few passes per move. Opaque, because a thumb hides what's under it. */
+  var BONES = [.46, .31, .23], FLEX = [-80, 10];   /* share of the full reach; joint limits in degrees (negative curls in) */
+  var joints = [0, -20, -20];                      /* base angle (absolute), then the two joint bends, in degrees */
+  function chain(px, py, R) {
+    var pts = [[px, py]], a = 0;
+    for (var k = 0; k < 3; k++) { a += joints[k]; var r = a * Math.PI / 180, L = BONES[k] * R, p = pts[k]; pts.push([p[0] + L * Math.cos(r), p[1] + L * Math.sin(r)]); }
+    return pts;
+  }
   function aimThumb(x, y) {
     if (!thumb) return;
     thumbAim = [x, y];
-    var r = reach(x, y), dx = x - r.px, dy = y - r.py, L = Math.min(r.d, r.rm) + 22;
-    var a = Math.atan2(dx, -dy) * 180 / Math.PI;
-    thumb.style.height = L + "px";
-    thumb.style.left = (r.px - 42) + "px"; thumb.style.top = (r.py - L) + "px";
-    thumb.style.transform = "rotate(" + a.toFixed(1) + "deg)";
+    var r = reach(x, y), R = r.rm, p, k, n;
+    if (joints[0] === 0) joints[0] = Math.atan2(y - r.py, x - r.px) * 180 / Math.PI;
+    for (n = 0; n < 8; n++) for (k = 2; k >= 0; k--) {
+      p = chain(r.px, r.py, R);
+      var j = p[k], tip = p[3];
+      var d = (Math.atan2(y - j[1], x - j[0]) - Math.atan2(tip[1] - j[1], tip[0] - j[0])) * 180 / Math.PI;
+      d = ((d + 540) % 360) - 180;
+      joints[k] += d * .7;
+      if (k > 0) joints[k] = Math.max(FLEX[0], Math.min(FLEX[1], joints[k]));
+    }
+    p = chain(r.px, r.py, R);
+    var segs = thumb.children, a = 0;
+    for (k = 0; k < 3; k++) {
+      a += joints[k]; var L = BONES[k] * R, w = parseFloat(segs[k].getAttribute("data-w"));
+      segs[k].style.width = w + "px"; segs[k].style.height = (L + w * .5) + "px";
+      segs[k].style.transform = "translate(" + (p[k][0] - w / 2).toFixed(1) + "px," + (p[k][1] - L - w * .25).toFixed(1) + "px) rotate(" + (a + 90).toFixed(1) + "deg)";
+      segs[k].style.transformOrigin = "50% " + (L + w * .25).toFixed(1) + "px";
+    }
     thumb.className = "k-thumb k-" + r.zone + (thumb.classList.contains("k-regrip") ? " k-regrip" : "");
   }
   function restThumb() { aimThumb(innerWidth * 0.58, innerHeight * 0.72); }
   function oneHand(on) {
     if (on && !thumb) {
       thumb = document.createElement("div"); thumb.className = "k-thumb"; thumb.setAttribute("aria-hidden", "true");
-      thumb.innerHTML = "<i></i>";
+      thumb.innerHTML = '<i class="k-bone k-meta" data-w="86"></i><i class="k-bone k-prox" data-w="72"></i><i class="k-bone k-tip" data-w="64"><b></b></i>';
+      joints = [0, -20, -20];
       document.documentElement.appendChild(thumb); restThumb();
     } else if (!on && thumb) { thumb.parentNode.removeChild(thumb); thumb = null; }
   }

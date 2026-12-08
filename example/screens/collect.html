@@ -60,7 +60,7 @@
     var ok = this.value.trim().split(/\s+/).length > 1;
     document.querySelector(".priv").innerHTML = ok ? '<span class="match">✓ Matches the order</span>' : "Hidden as you type. Only a match is shown to the assistant.";
   };
-  var code = "", want = "4821", boxes = document.getElementById("boxes").children, pad = document.getElementById("pad"), msg = document.getElementById("msg");
+  var code = "", boxes = document.getElementById("boxes").children, pad = document.getElementById("pad"), msg = document.getElementById("msg");
   ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function (k) {
     var b = document.createElement("button"); b.textContent = k; if (!k) b.style.visibility = "hidden";
     b.onclick = function () { if (k === "⌫") code = code.slice(0, -1); else if (code.length < 4) code += k; draw(); }; pad.appendChild(b);
@@ -68,9 +68,9 @@
   function draw() {
     for (var i = 0; i < 4; i++) { boxes[i].textContent = code[i] || ""; boxes[i].className = i === code.length ? "f" : ""; }
     var right = document.getElementById("right");
-    if (code.length === 4 && code !== want) msg.textContent = "That code doesn't match a parcel here. Check and try again.";
-    else msg.textContent = code === want ? "Found it. Sign to collect." : "";
-    right.classList.toggle("locked", code !== want);
+    var found = code.length === 4;   /* any four digits find the parcel: this is a prototype */
+    msg.textContent = found ? "Found it. Add your name and sign." : "";
+    right.classList.toggle("locked", !found);
   }
   var c = document.getElementById("sig"), x = c.getContext("2d"), down = false, inked = false;
   function size() { var r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; x.lineWidth = 3; x.lineCap = "round"; x.strokeStyle = "#1f2328"; }

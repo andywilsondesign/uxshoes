@@ -48,14 +48,15 @@ html.k-alone.k-peeking .k-peek { background: repeating-linear-gradient(45deg, #c
 @keyframes k-fade { 0% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
 @keyframes k-ripple { from { opacity: 1; transform: translate(-50%, -50%) scale(.3); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
 
-/* One hand free: the thumb. Semi-transparent, because a real thumb hides what's under it */
-.k-thumb { position: fixed; width: 84px; transform-origin: 50% 100%; pointer-events: none; z-index: 2147482000;
-  border-radius: 42px 42px 34px 34px; opacity: .62; filter: blur(.5px);
-  background: linear-gradient(90deg, #b88068 0%, #e2b59c 35%, #e8c0a8 55%, #c48f76 100%);
-  box-shadow: -6px 10px 24px rgba(0,0,0,.28); transition: height .12s ease-out, transform .12s ease-out, left .12s, top .12s; }
-.k-thumb i { position: absolute; left: 20px; top: 9px; width: 44px; height: 54px; border-radius: 46% 46% 40% 40%;
-  background: linear-gradient(#f6e4da, #efd2c4); box-shadow: inset 0 -3px 0 rgba(255,255,255,.5); opacity: .9; }
-.k-thumb.k-stretch { opacity: .68; }
-.k-thumb.k-out { opacity: .72; }
+/* One hand free: the thumb, three jointed bones (drawn by proto-kit.js) */
+.k-thumb { position: fixed; inset: 0; pointer-events: none; z-index: 2147482000; filter: drop-shadow(-6px 10px 14px rgba(0,0,0,.35)); }
+/* each bone: a capsule drawn from its joint; greyscale and opaque, so it hides what's under it */
+.k-bone { position: absolute; left: 0; top: 0; border-radius: 999px; transition: transform .07s linear;
+  background: linear-gradient(90deg, #3c3c3c 0%, #6e6e6e 38%, #7a7a7a 55%, #4a4a4a 100%); }
+.k-prox { background: linear-gradient(90deg, #434343 0%, #767676 38%, #828282 55%, #505050 100%); }
+.k-tip { background: linear-gradient(90deg, #4a4a4a 0%, #7f7f7f 38%, #8c8c8c 55%, #565656 100%); }
+.k-tip b { position: absolute; left: 18%; right: 18%; top: 8%; height: 38%; border-radius: 46% 46% 40% 40%;
+  background: linear-gradient(#d6d6d6, #b4b4b4); box-shadow: inset 0 -2px 0 rgba(255,255,255,.45); }
+.k-thumb.k-out .k-bone { filter: brightness(.92); }
 .k-thumb.k-regrip { animation: k-regrip .65s ease-in-out; }
-@keyframes k-regrip { 0% { filter: blur(.5px); } 40% { filter: blur(2px); opacity: .45; } 100% { filter: blur(.5px); } }
+@keyframes k-regrip { 0% { transform: none; } 40% { transform: translateY(14px); } 100% { transform: none; } }
