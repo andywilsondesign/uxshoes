@@ -1,0 +1,62 @@
+---
+name: start
+description: Set up a new UXShoes project from five short questions: builds three scenarios with screens, scenes and sensible default conditions, then opens it. Use when someone wants to start their own project.
+---
+
+# Start a project
+
+Turn a five-minute conversation into a working project: three scenarios, each with a placeholder screen, a tinted scene and sensible conditions on by default. Suggest; don't prescribe. Every answer can be "skip".
+
+## 1. Ask, one question at a time
+
+1. **What are you designing, and on which device or devices?** (phone, tablet, watch, laptop, desktop)
+2. **Who uses it?** One line per type of person.
+3. **Where are they when they use it?**
+4. **What are the top three things they're trying to get done?**
+5. **Any research to draw on?** Files to read, or "none".
+
+If they say "skip", choose a sensible default and remember to say so at the end. If they point at research files, read them and use their words in the panels. Don't invent findings: label anything you assume as an assumption.
+
+## 2. Make the project folder
+
+- Pick a short folder name from the answers (lower case, hyphens), e.g. `bike-hire/`, at the repo root beside `example/`.
+- Copy `example/index.html` into it and change its `<title>` and `claude:search` description. Keep the `../viewer/`, `../conditions/` paths.
+- Create `content.js`, `screens/` and `scenes/` (copy `example/scenes/README.md` and rewrite its table and prompt for the new scenes).
+
+## 3. Build three scenarios
+
+One per thing they're trying to get done (question 4), in the order they'd happen. For each one:
+
+- `device` from question 1 (the one they'd use for that task); `orientation: "landscape"` only if the task needs it.
+- `people` from question 2.
+- A scene from question 3: `{ label, tint }` with a muted tint. Images come later (`skills/add-scene`).
+- **Default conditions** that fit the place and the person. Pick at most three, from what the answers say:
+
+  | If they… | Turn on |
+  |---|---|
+  | are driving, riding, walking or on transport | `motion` |
+  | are outdoors in daylight | `glare` |
+  | are outdoors in bad weather, or the screen gets wet | `rain` |
+  | carry something, hold a rail or a child, or use it on the go | `onehand` (phone or tablet) |
+  | wear gloves (cold, site work, healthcare) | `gloves` |
+  | are rural, underground or in big buildings | `nosignal` |
+  | are older, or reading small print matters | `bigtext` |
+  | get interrupted a lot (calls, customers) | `interrupt` |
+
+  Leave sight and colour conditions off by default; they're there in the menu for anyone to try.
+- A screen, `screens/<scenario-id>.html`, from the template in `docs/kit.md`: a `k-bar` with the task, a few `k-skel` blocks for what's not designed yet, and one `k-btn` for the main action. Anything that would save goes through `UXSKIT.save()`.
+- A panel: eyebrow (the group), title, people, a lead (what they're trying to do, one line), a note (where they are and why those conditions are on), and a `Steps` collapsible with two or three things to try.
+
+Write `content.js` in the shape of `example/content.js`; fields are in `docs/content.md`.
+
+## 4. Check and show
+
+```bash
+python3 tools/check.py <folder>
+```
+
+Fix every error. Take a headless screenshot (AGENTS.md §5), look at it, then open `<folder>/index.html` for them.
+
+## 5. Tell them
+
+In a few lines: what you built, **what you assumed** (each skipped or unclear answer, and each default condition and why), and three next steps: replace a placeholder screen (`skills/add-variant`), add scene photos (`skills/add-scene`), try the accessibility button.

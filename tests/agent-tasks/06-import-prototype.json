@@ -1,0 +1,14 @@
+{
+ "min_scenarios": 1,
+ "scenarios": [
+  {
+   "device": "phone",
+   "orientation": "landscape",
+   "conditions": [
+    "gloves"
+   ],
+   "min_variants": 1,
+   "has_panel": true
+  }
+ ]
+}

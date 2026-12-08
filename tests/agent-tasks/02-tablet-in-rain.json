@@ -1,0 +1,13 @@
+{
+ "min_scenarios": 5,
+ "scenarios": [
+  {
+   "device": "tablet",
+   "conditions": [
+    "rain"
+   ],
+   "min_people": 1,
+   "has_scene": true
+  }
+ ]
+}

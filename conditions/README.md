@@ -35,6 +35,7 @@ CONDITIONS.add({ id: "fog", name: "Fogged screen", group: "Surroundings", suits:
   viewer: function (ctx, on) { ctx.layer("fog").style.display = on ? "block" : "none"; } });
 ```
 
+- `group`: a group id (`vision`, `colour`, `around`, `touch`, `device`) or its name; a new name makes a new heading.
 - `suits`: `"any"`, or a list of `"touch"`, `"pointer"`, `"handheld"` or device names. `only` hides it elsewhere entirely.
 - `viewer(ctx, on)` changes how the screen looks. `ctx.layer(name)` gives an overlay on the screen.
 - To change how taps behave, the prototype adds `UXSKIT.addCondition("fog", function (on, device) { … })`.
@@ -162,8 +163,8 @@ Decided against: a strength setting, ordering by relevance, and an undersized-ta
 
 The aim is to make reach felt as effort, not drawn as a crude hand or a heat map.
 
-- **A thumb, not a hand.** A soft, semi-transparent thumb comes in from the lower-right edge, where a right hand grips. Only the part over the glass shows. The kit draws it inside the prototype, because only the prototype knows where the pointer is. It covers what's under it, as a real thumb does.
-- **It follows the pointer,** pivoting from its base and stretching towards wherever you point.
+- **A thumb, not a hand.** An opaque, black-and-white thumb of three jointed bones comes in from the lower-right edge, where a right hand grips. Only the part over the glass shows. The kit draws it inside the prototype, because only the prototype knows where the pointer is. It covers what's under it, as a real thumb does.
+- **It follows the pointer.** The joints are solved by inverse kinematics (a few CCD passes): reaching far straightens the thumb, coming close in folds the two joints together. The bones never stretch.
 - **Reach has three zones:**
   - **easy:** taps land normally;
   - **stretch:** taps land less accurately;

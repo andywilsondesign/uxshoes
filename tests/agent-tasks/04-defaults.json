@@ -1,0 +1,11 @@
+{
+ "scenarios": [
+  {
+   "device": "desktop",
+   "conditions": [
+    "slow",
+    "nosignal"
+   ]
+  }
+ ]
+}

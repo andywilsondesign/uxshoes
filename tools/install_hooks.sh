@@ -7,6 +7,7 @@ cat > .git/hooks/pre-push <<HOOK
 #!/bin/sh
 UXSHOES_LEAK_TERMS="$1" python3 tools/leak_check.py || exit 1
 python3 conditions/tests/run_tests.py > /dev/null || { echo "Tests failed: see conditions/tests/last-run.md"; exit 1; }
+python3 tools/check.py example > /dev/null || { echo "Example content fails tools/check.py"; exit 1; }
 HOOK
 chmod +x .git/hooks/pre-push
 echo "pre-push hook installed (terms: ${1:-none})"

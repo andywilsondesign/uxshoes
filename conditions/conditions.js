@@ -75,6 +75,9 @@ window.CONDITIONS = {
 /* Register a condition from another file (load it after this one and before the viewer). */
 window.CONDITIONS.add = function (c) {
   c.status = c.status || "ready"; c.suits = [].concat(c.suits || "any"); if (c.only) c.only = [].concat(c.only);
+  /* group by id or by its shown name ("around" or "Surroundings"); unknown groups get their own heading */
+  var G = window.CONDITIONS.groups, g = G.filter(function (x) { return x.id === c.group || x.name === c.group; })[0];
+  if (g) c.group = g.id; else { c.group = c.group || "other"; if (!G.some(function (x) { return x.id === c.group; })) G.push({ id: c.group, name: c.group === "other" ? "Other" : c.group }); }
   var i = window.CONDITIONS.list.map(function (x) { return x.id; }).indexOf(c.id);
   if (i > -1) window.CONDITIONS.list[i] = c; else window.CONDITIONS.list.push(c);
 };

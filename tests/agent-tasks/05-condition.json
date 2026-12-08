@@ -1,0 +1,13 @@
+{
+ "conditions_defined": [
+  "fog"
+ ],
+ "scenarios": [
+  {
+   "device": "watch",
+   "conditions": [
+    "fog"
+   ]
+  }
+ ]
+}

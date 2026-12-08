@@ -1,0 +1,9 @@
+{
+ "scenarios": [
+  {
+   "device": "phone",
+   "name_matches": "pickup",
+   "min_variants": 2
+  }
+ ]
+}
