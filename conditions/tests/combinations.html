@@ -56,7 +56,7 @@
     var cell = document.createElement("div"); cell.className = "cell";
     cell.innerHTML = "<h4>" + (n + 1) + ". " + (ids.length ? ids.join(" + ") : "none") + '</h4><div class="stage"><div class="frame"><div class="screen">' + card + "</div></div></div>";
     grid.appendChild(cell);
-    var api = CONDITIONS_UI.attach(cell.querySelector(".stage"), { device: "phone" });
+    var api = CONDITIONS_UI.attach(cell.querySelector(".stage"), { device: "phone", always: true, seed: 7 });
     api.set(ids);
     var scr = cell.querySelector(".screen"), fr = cell.querySelector(".frame");
     /* structural checks: every active condition is doing something */

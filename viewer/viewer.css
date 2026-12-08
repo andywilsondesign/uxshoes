@@ -166,10 +166,23 @@ body.has-full .uxs-credit { display: none; }
 .stage.full .device.laptop .screen, .stage.full .device.desktop .screen { border-radius: 0; }
 body.has-full { overflow: hidden; }
 
+/* Stowing the left panel: a lip on the panel's edge */
+.lip { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 6; width: 20px; height: 60px; padding: 0;
+  border: 1px solid var(--line); border-left: 0; border-radius: 0 10px 10px 0; background: var(--panel); color: var(--muted);
+  display: grid; place-items: center; cursor: pointer; box-shadow: 2px 0 8px rgba(0,0,0,.08); transition: width .15s ease, color .15s ease; }
+.lip:hover { width: 24px; color: var(--ink); }
+.lip:focus-visible { outline: 2px solid #2f6fdb; outline-offset: 2px; }
+.lip svg { width: 14px; height: 14px; }
+body.panel-hidden .sec { grid-template-columns: 1fr; }
+body.panel-hidden .sec > .left { display: none; }
+.stage.full .lip { display: none; }
+
 /* Narrow screens */
 @media (max-width: 860px) {
   .sec { grid-template-columns: 1fr; height: auto; }
   .left { border-right: 0; }
+  .lip { display: none; }
+  body.panel-hidden .sec > .left { display: block; }
   .stage { height: 80vh; }
   .vh select { min-width: 0; max-width: 46vw; }
   .index { padding: calc(var(--head) + 24px) 18px 40px; }

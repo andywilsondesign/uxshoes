@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example · Order a teapot</title>
+<!-- Example screen (desktop). A made-up shop. Buy now goes through UXSKIT.save(), so Slow device and No signal show. -->
+<link rel="stylesheet" href="../../kit/proto-kit.css">
+<script src="../../kit/proto-kit.js"></script>
+<style>
+  body { display: flex; flex-direction: column; }
+  .k-bar { padding: 0 32px; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding: 48px 64px; align-items: center; }
+  .pic { background: var(--k-soft); border-radius: 16px; aspect-ratio: 1; display: grid; place-items: center; max-height: 560px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .price { font-size: 24px; font-weight: 600; margin: 0 0 24px; }
+  label { display: block; color: var(--k-muted); font-size: 13px; margin-bottom: 6px; }
+  select { font: inherit; width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px; background: #fff; margin-bottom: 20px; }
+  .k-btn { max-width: 360px; font-size: 16px; }
+  .note { color: var(--k-muted); font-size: 13px; margin-top: 12px; min-height: 20px; }
+  .done { display: none; } body.ordered .done { display: block; } body.ordered .buy { display: none; }
+  .code { font-size: 34px; letter-spacing: .25em; font-weight: 700; margin: 8px 0 16px; }
+</style>
+</head>
+<body class="web">
+  <div class="k-bar">Kettle &amp; Co <span class="k-sub">Basket (1)</span></div>
+  <main>
+    <div class="pic">
+      <svg width="260" height="220" viewBox="0 0 260 220" aria-hidden="true">
+        <ellipse cx="130" cy="196" rx="92" ry="12" fill="#e2e0da"/>
+        <path d="M58 92c0-30 32-46 72-46s72 16 72 46v52c0 30-32 50-72 50s-72-20-72-50z" fill="#3d6d9e"/>
+        <path d="M202 104c30-6 44 30 18 50l-18 12" fill="none" stroke="#3d6d9e" stroke-width="12" stroke-linecap="round"/>
+        <path d="M58 112l-34-28" stroke="#3d6d9e" stroke-width="14" stroke-linecap="round"/>
+        <ellipse cx="130" cy="48" rx="40" ry="10" fill="#2f5a85"/><circle cx="130" cy="34" r="9" fill="#2f5a85"/>
+      </svg>
+    </div>
+    <div>
+      <div class="buy">
+        <h1>Blue teapot</h1>
+        <p class="price">£24.00</p>
+        <label for="pt">Collect from</label>
+        <select id="pt"><option>Elm Street newsagent · 0.6 miles</option><option>Station kiosk · 1.1 miles</option></select>
+        <button class="k-btn" id="buy">Buy now</button>
+        <div class="note" id="note" role="status"></div>
+      </div>
+      <div class="done" role="status">
+        <h1>Ordered</h1>
+        <p>Collect from <b id="where">Elm Street newsagent</b> from tomorrow, 9am.</p>
+        <label>Your collection code</label>
+        <div class="code">4821</div>
+        <p class="note">We'll send the way there to your phone.</p>
+      </div>
+    </div>
+  </main>
+<script>
+  var buy = document.getElementById("buy"), note = document.getElementById("note");
+  buy.onclick = function () {
+    buy.disabled = true; note.textContent = "Placing your order…";
+    UXSKIT.save().then(function () {
+      document.getElementById("where").textContent = document.getElementById("pt").value.split(" · ")[0];
+      document.body.classList.add("ordered");
+    }, function (e) { buy.disabled = false; note.textContent = "Not ordered: " + e.message + ". Nothing was charged; try again."; });
+  };
+</script>
+</body>
+</html>

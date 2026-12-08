@@ -14,11 +14,11 @@ Part of UXShoes. Reusable on its own: nothing project-specific lives in this fol
 
 | Group | Conditions | Suits |
 |---|---|---|
-| Vision | Blurred vision, Cataracts | Any device |
+| Vision | Blurred vision, Cataracts, Macular degeneration, Glaucoma, Diabetic retinopathy | Any device |
 | Colour | Red-weak, Green-weak, Blue-weak, No colour | Any device |
 | Surroundings | Sun glare | Any device |
 | | Rain on screen (drops land, trickle and dry, lensing what's under them; stray presses) | Touch devices |
-| | In a vehicle | Phone, tablet, watch |
+| | On the move (walking, running, in a vehicle) | Phone, tablet, watch |
 | Hands and touch | Imprecise touch, Gloves on | Touch devices |
 | | One hand free (thumb reach) | Handheld: phone, tablet |
 | Device | Slow device, No signal, Large text | Any device |
@@ -100,6 +100,33 @@ Copy this folder and the kit's conditions code, then:
    - `resize(size or null)` redraws the screen for "Small phone".
 
 Nothing in the folder names this project. Keep it that way.
+
+## Which sight conditions, and why (8 December 2026)
+
+The Vision group covers the leading causes of sight loss named by the WHO and RNIB:
+
+- **WHO** (fact sheet, 10 February 2026) lists them in this order: refractive errors, cataract, diabetic retinopathy, glaucoma, and age-related macular degeneration.
+- **RNIB** names AMD, glaucoma and diabetic eye disease as the main long-term causes in the UK, alongside uncorrected refractive error and cataract.
+
+| Condition | What it shows (after the National Eye Institute's descriptions) |
+|---|---|
+| Blurred vision | Uncorrected refractive error: everything soft |
+| Cataracts | Cloudy, yellowed, low contrast, dazzle |
+| Macular degeneration | A blurred, greyed patch where you look; the sides stay clearer |
+| Glaucoma | Side vision fades and darkens; a clearer tunnel where you look |
+| Diabetic retinopathy | Dark patchy spots and floaters that move with the eye, over a slight blur |
+
+The last three follow the eye. The pointer stands in for where you're looking; with no pointer, the eye rests on the middle of the screen. All of them are approximations: real sight loss varies widely from person to person. Not yet covered: retinitis pigmentosa (similar to glaucoma's tunnel here), and conditions that don't fit a screen filter, such as double vision or light sensitivity beyond glare.
+
+Sources:
+- WHO, [Blindness and vision impairment](https://www.who.int/news-room/fact-sheets/detail/blindness-and-visual-impairment)
+- RNIB, [Key information and statistics on sight loss](https://www.rnib.org.uk/professionals/knowledge-and-research-hub/key-information-and-statistics)
+- National Eye Institute, [See What I See](https://www.nei.nih.gov/learn-about-eye-health/outreach-campaigns-and-resources/see-what-i-see-virtual-reality-eye-disease-experience) and its [archived simulations](https://webarchive.library.unt.edu/eot2008/20090113173826/http://www.nei.nih.gov/health/examples/)
+
+## Performance
+
+- Animated effects (rain, glare, the vision effects that follow the eye, motion) run only for the section on screen.
+- Rain keeps at most 16 lens drops at a time. Streaks are plain gradients, and resting drops aren't redrawn.
 
 ## Framing (from the reference check)
 

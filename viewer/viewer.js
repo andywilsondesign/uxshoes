@@ -39,7 +39,7 @@
     colScenario: "Scenario", colWho: "Who", colDesigns: "Designs", noneYet: "None yet",
     newDesign: "New design", notStarted: "not started", reference: "Today", referenceNote: "Reference",
     zoomOut: "Zoom out", fit: "Fit", zoomIn: "Zoom in", sceneHide: "Hide the scene", sceneShow: "Show the scene",
-    fullOpen: "Full screen", fullClose: "Close full screen (Esc)", prevScene: "Previous scene", nextScene: "Next scene"
+    panelHide: "Hide the panel", panelShow: "Show the panel", fullOpen: "Full screen", fullClose: "Close full screen (Esc)", prevScene: "Previous scene", nextScene: "Next scene"
   };
   for (var lk in (F.labels || {})) L[lk] = F.labels[lk];
   var P = F.project || {}, PEOPLE = F.people || {}, GROUPS = F.groups || [], REFS = F.references || {};
@@ -88,6 +88,7 @@
   var I = function (d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
   var ICON = {
     home: I('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+    left: I('<path d="m15 6-6 6 6 6"/>'), right: I('<path d="m9 6 6 6-6 6"/>'),
     up: I('<path d="m6 15 6-6 6 6"/>'), down: I('<path d="m6 9 6 6 6-6"/>'),
     left: I('<path d="m15 6-6 6 6 6"/>'), right: I('<path d="m9 6 6 6-6 6"/>'),
     minus: I('<path d="M6 12h12"/>'), plus: I('<path d="M12 6v12M6 12h12"/>'),
@@ -244,6 +245,7 @@
       '<div class="left">' + (s.panel || defaultPanel(s)).map(block).join("") + "</div>" +
       '<div class="stage' + (s.scenes.length ? "" : " noscene noscenes") + '">' +
         '<div class="scene"></div>' +
+        '<button class="lip" type="button"></button>' +
         '<div class="controls">' +
           '<button class="ib" data-a="out" title="' + esc(L.zoomOut) + '" aria-label="' + esc(L.zoomOut) + '">' + ICON.minus + "</button>" +
           '<button class="ib" data-a="fit" title="' + esc(L.fit) + '" aria-label="' + esc(L.fit) + '">' + ICON.fit + "</button>" +
@@ -476,6 +478,22 @@
     requestAnimationFrame(function () { ticking = false; check(); });
   }, { passive: true });
   window.addEventListener("resize", function () { S.forEach(fit); check(); });
+
+  /* ---------- the left panel can be stowed, to give the prototype the room; it stays stowed until pulled back ---------- */
+  function setPanel(hidden, save) {
+    document.body.classList.toggle("panel-hidden", hidden);
+    document.querySelectorAll(".lip").forEach(function (b) {
+      var t = hidden ? L.panelShow : L.panelHide;
+      b.innerHTML = hidden ? ICON.right : ICON.left; b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(!hidden));
+    });
+    if (save) try { localStorage.setItem("uxs-panel", hidden ? "hidden" : "shown"); } catch (e) {}
+    requestAnimationFrame(function () { S.forEach(function (s) { if (s.el) fit(s); }); });
+  }
+  document.querySelectorAll(".lip").forEach(function (b) {
+    b.addEventListener("click", function () { setPanel(!document.body.classList.contains("panel-hidden"), true); });
+  });
+  var stowed = false; try { stowed = localStorage.getItem("uxs-panel") === "hidden"; } catch (e) {}
+  setPanel(stowed, false);
   check();
 
   document.addEventListener("keydown", function (e) {

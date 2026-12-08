@@ -115,12 +115,14 @@
   }
   document.addEventListener("pointermove", function (e) { if (thumb) aimThumb(e.clientX, e.clientY); }, true);
   document.addEventListener("mouseleave", function () { if (thumb) restThumb(); });
-  /* sun glare: tell the viewer where you're trying to look, so the glare can be worked around */
+  /* where you're looking (the pointer stands in for the eye): the viewer moves glare around it, and the
+     sight-loss effects (macular degeneration, glaucoma, diabetic retinopathy) with it */
+  var gazing = function () { return !alone && (cond.glare || cond.amd || cond.glaucoma || cond.retino); };
   document.addEventListener("pointermove", function (e) {
-    if (cond.glare && !alone) window.parent.postMessage({ type: "cond:look", x: e.clientX, y: e.clientY }, "*");
+    if (gazing()) window.parent.postMessage({ type: "cond:look", x: e.clientX, y: e.clientY }, "*");
   }, true);
   document.documentElement.addEventListener("mouseleave", function () {
-    if (cond.glare && !alone) window.parent.postMessage({ type: "cond:look", out: true }, "*");
+    if (gazing()) window.parent.postMessage({ type: "cond:look", out: true }, "*");
   });
   function regrip() {
     if (thumb) { thumb.classList.add("k-regrip"); setTimeout(function () { if (thumb) thumb.classList.remove("k-regrip"); }, 650); }

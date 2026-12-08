@@ -38,53 +38,62 @@
   }
 
   /* Rain on the glass, as one layer. Drops land, sit, then either evaporate or (the bigger ones) trickle
-     down, leaving small beads that fade. Each drop is a lens: it blurs, brightens and over-saturates whatever
-     is under it, with a faint rainbow rim, so it reads on light and dark content alike. Reduced motion:
-     drops still come and go, but nothing trickles. */
-  function rainEngine(layer) {
+     down, leaving a wet streak and now and then a small bead. Each drop is a lens: it softens and
+     over-saturates what is under it (backdrop-filter), with a faint rainbow rim, so it reads on light and
+     dark content alike. Reduced motion: drops still come and go, but nothing trickles.
+     Kept cheap: at most 16 lenses at once; a drop's size is set once and it then moves by transform only;
+     resting drops aren't touched each frame; streaks are plain gradients with no backdrop; and it only
+     runs while its stage is on screen (see attach). */
+  function rainEngine(layer, seed) {   /* seed: the same drops every time (tests) */
+    var rnd = seed ? function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; } : Math.random;
     var drops = [], raf = 0, running = false, last = 0, nextSpawn = 0;
     var still = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
     function size() { return { W: layer.clientWidth || 360, H: layer.clientHeight || 760 }; }
-    function spawn(t, settled) {
-      var z = size(), r = 3 + Math.pow(Math.random(), 1.4) * 14, life = 2500 + Math.random() * 7000;
-      var e = el("div", "cond-drop"); layer.appendChild(e);
-      drops.push({ e: e, x: Math.random() * z.W, y: Math.random() * z.H * .9, r: r, life: life,
-        born: settled ? t - Math.random() * life * .6 - 200 : t,
-        slide: !still && r > 7 && Math.random() < .6, vy: 0, ph: Math.random() * 9, lastBead: null });
+    function place(d, sc, sy, op) {
+      d.e.style.transform = "translate3d(" + (d.x - d.r).toFixed(1) + "px," + (d.y - d.r).toFixed(1) + "px,0) scale(" + sc.toFixed(2) + "," + (sc * sy).toFixed(2) + ")";
+      if (op != null) d.e.style.opacity = op.toFixed(2);
     }
-    function bead(d) {   /* the wet streak a trickle leaves, with now and then a small bead that stays a while */
-      var round = Math.random() < .12, r = round ? Math.max(1.5, d.r * (.2 + Math.random() * .15)) : d.r * .42;
+    function spawn(t, settled) {
+      var z = size(), r = 3 + Math.pow(rnd(), 1.4) * 14, life = 3000 + rnd() * 8000;
+      var e = el("div", "cond-drop"); e.style.width = e.style.height = (2 * r).toFixed(1) + "px";
+      var d = { e: e, x: rnd() * z.W, y: rnd() * z.H * .9, r: r, life: life,
+        born: settled ? t - rnd() * life * .6 - 200 : t,
+        slide: !still && r > 7 && rnd() < .6, vy: 0, ph: rnd() * 9, lastBead: null };
+      place(d, settled ? 1 : .35, 1.08); layer.appendChild(e); drops.push(d);
+    }
+    function bead(d) {
+      var round = rnd() < .12, r = round ? Math.max(1.5, d.r * (.2 + rnd() * .15)) : d.r * .42;
       var w = 2 * r, h = round ? w : d.r * 1.6;
-      var b = el("div", "cond-drop " + (round ? "cond-bead" : "cond-streak"));
-      b.style.cssText = "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;transform:translate(" + (d.x - r).toFixed(1) + "px," + (d.y - d.r - h).toFixed(1) + "px)";
+      var b = el("div", round ? "cond-drop cond-bead" : "cond-streak");
+      b.style.cssText = "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;transform:translate3d(" + (d.x - r).toFixed(1) + "px," + (d.y - d.r - h).toFixed(1) + "px,0)";
       layer.appendChild(b); setTimeout(function () { b.remove(); }, round ? 4200 : 1800);
     }
     function frame(t) {
       if (!running) return;
       var z = size(), dt = Math.min(50, last ? t - last : 16); last = t;
-      if (t > nextSpawn && drops.length < 30) { spawn(t); nextSpawn = t + 220 + Math.random() * 520; }
+      if (t > nextSpawn && drops.length < 16) { spawn(t); nextSpawn = t + 350 + rnd() * 700; }
       drops = drops.filter(function (d) {
-        var age = t - d.born, sc = 1, op = 1;
-        if (age < 180) sc = .35 + .65 * age / 180;                       /* lands */
-        if (d.slide && age > d.life * .45) {                              /* gathers, then trickles */
-          d.vy = Math.min(d.vy + dt * .0007, .28) * (Math.random() < .03 ? .2 : 1);   /* catches now and then */
+        var age = t - d.born;
+        if (age < 180) { place(d, .35 + .65 * age / 180, 1.08); return true; }          /* lands */
+        if (d.slide && age > d.life * .45) {                                             /* trickles */
+          d.vy = Math.min(d.vy + dt * .0007, .28) * (rnd() < .03 ? .2 : 1);   /* catches now and then */
           d.y += d.vy * dt; d.x += Math.sin(d.y / 26 + d.ph) * .22;
-          if (d.y - d.lastBead > d.r * .9 || d.lastBead == null) { bead(d); d.lastBead = d.y; d.r *= .985; }
-          if (d.y - d.r > z.H || d.r < 3) { d.e.remove(); return false; }
-        } else if (!d.slide && age > d.life) {                            /* evaporates */
-          var k = (age - d.life) / 1600; if (k >= 1) { d.e.remove(); return false; }
-          sc = 1 - .45 * k; op = 1 - k;
+          if (d.lastBead == null || d.y - d.lastBead > d.r * .9) { bead(d); d.lastBead = d.y; }
+          if (d.y - d.r > z.H) { d.e.remove(); return false; }
+          place(d, 1, d.vy > .03 ? 1.3 : 1.08); return true;
         }
-        var w = 2 * d.r, h = 2 * d.r * (d.vy > .03 ? 1.3 : 1.08);
-        d.e.style.cssText = "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;opacity:" + op.toFixed(2) +
-          ";transform:translate(" + (d.x - d.r).toFixed(1) + "px," + (d.y - h / 2).toFixed(1) + "px) scale(" + sc.toFixed(2) + ")";
+        if (!d.slide && age > d.life) {                                                  /* dries */
+          var k = (age - d.life) / 1600; if (k >= 1) { d.e.remove(); return false; }
+          place(d, 1 - .45 * k, 1.08, 1 - k); return true;
+        }
+        if (!d.rest) { place(d, 1, 1.08); d.rest = true; }                               /* resting: left alone */
         return true;
       });
       raf = requestAnimationFrame(frame);
     }
     return { run: function (on) {
       if (on === running) return; running = on;
-      if (on) { var t = performance.now(); for (var i = 0; i < 22; i++) spawn(t, true); last = 0; nextSpawn = t + 300; raf = requestAnimationFrame(frame); }
+      if (on) { var t = performance.now(); for (var i = 0; i < 12; i++) spawn(t, true); last = 0; nextSpawn = t + 400; raf = requestAnimationFrame(frame); }
       else { cancelAnimationFrame(raf); drops = []; layer.innerHTML = ""; }
     } };
   }
@@ -155,6 +164,69 @@
     };
   }
 
+  /* Sight loss that moves with the eye. The pointer stands in for where you're looking: over the prototype
+     the kit reports it (cond:look), and over the bezel the stage does. With no pointer the eye rests on the
+     middle of the screen. Approximations only, after the National Eye Institute's descriptions:
+       macular degeneration: a blurred, greyed patch where you look; the sides stay clearer
+       glaucoma: the edges fade and darken; a clearer tunnel where you look
+       diabetic retinopathy: dark patchy spots and floaters that move with the eye, over a slight blur
+     Kept cheap: three layers, moved only when the eye moves, eased over a few frames, then idle. */
+  function eyeEngine(stage, screen, L) {
+    var on = {}, eye = null, want = null, raf = 0;
+    var spots = (function () {           /* fixed pattern relative to the eye, so it travels with it */
+      var s = 11, rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }, o = [];
+      for (var i = 0; i < 9; i++) o.push({ dx: (rnd() - .5) * 1.2, dy: (rnd() - .5) * 1.4, r: .03 + rnd() * .07, a: .35 + rnd() * .35 });
+      return o;
+    })();
+    function local(cx, cy) {
+      var r = screen.getBoundingClientRect(), k = r.width / (screen.offsetWidth || 1) || 1;
+      var x = (cx - r.left) / k, y = (cy - r.top) / k;
+      return x < 0 || y < 0 || x > screen.offsetWidth || y > screen.offsetHeight ? null : { x: x, y: y };
+    }
+    function centre() { return { x: screen.offsetWidth / 2, y: screen.offsetHeight * .45 }; }
+    function draw() {
+      var W = screen.offsetWidth, x = eye.x.toFixed(0) + "px", y = eye.y.toFixed(0) + "px", m;
+      if (on.amd) {
+        var r = Math.max(50, W * .2);
+        m = "radial-gradient(" + (r * 1.15).toFixed(0) + "px " + r.toFixed(0) + "px at " + x + " " + y + ", #000 45%, rgba(0,0,0,.6) 70%, transparent 100%)";
+        L.amd.style.webkitMaskImage = L.amd.style.maskImage = m;
+      }
+      if (on.glaucoma) {
+        var g = Math.max(90, W * .3);
+        m = "radial-gradient(circle " + (g * 1.9).toFixed(0) + "px at " + x + " " + y + ", transparent " + (g * .55).toFixed(0) + "px, rgba(0,0,0,.75) " + g.toFixed(0) + "px, #000 100%)";
+        L.glaucoma.style.webkitMaskImage = L.glaucoma.style.maskImage = m;
+      }
+      if (on.retino) {
+        L.retino.style.background = spots.map(function (p) {
+          var r = Math.max(6, p.r * W);
+          return "radial-gradient(circle " + r.toFixed(0) + "px at " + (eye.x + p.dx * W).toFixed(0) + "px " + (eye.y + p.dy * W).toFixed(0) + "px, rgba(40,28,20," + p.a.toFixed(2) + ") 30%, rgba(40,28,20,0) 100%)";
+        }).join(",");
+      }
+    }
+    function step() {
+      raf = 0; if (!eye) return;
+      var t = want || centre(), dx = t.x - eye.x, dy = t.y - eye.y;
+      eye.x += dx * .25; eye.y += dy * .25; draw();
+      if (Math.abs(dx) + Math.abs(dy) > .6) raf = requestAnimationFrame(step);
+    }
+    function kick() { if (!raf && eye) raf = requestAnimationFrame(step); }
+    function look(x, y) { if (!eye) return; want = x == null ? null : { x: x, y: y }; kick(); }
+    stage.addEventListener("pointermove", function (e) { if (eye) { var p = local(e.clientX, e.clientY); if (p) look(p.x, p.y); } });
+    stage.addEventListener("pointerleave", function () { look(null); });
+    return {
+      look: look,
+      run: function (o) {
+        on = o; var any = o.amd || o.glaucoma || o.retino;
+        L.amd.style.display = o.amd ? "block" : "none";
+        L.glaucoma.style.display = o.glaucoma ? "block" : "none";
+        L.retino.style.display = o.retino ? "block" : "none";
+        if (any && !eye) { eye = centre(); want = null; }
+        if (!any) { eye = null; cancelAnimationFrame(raf); raf = 0; return; }
+        draw();
+      }
+    };
+  }
+
   function attach(stage, opt) {
     opt = opt || {};
     defs(); index();
@@ -168,10 +240,18 @@
 
     /* layers inside the screen, above the page */
     var L = {};
-    [["haze", "cond-haze"], ["glare", "cond-glare"], ["rain", "cond-rain"], ["signal", "cond-signal"], ["call", "cond-call"]].forEach(function (p) {
+    [["haze", "cond-haze"], ["amd", "cond-amd"], ["glaucoma", "cond-glaucoma"], ["retino", "cond-retino"], ["glare", "cond-glare"], ["rain", "cond-rain"], ["signal", "cond-signal"], ["call", "cond-call"]].forEach(function (p) {
       L[p[0]] = el("div", "cond-layer " + p[1]); screen.appendChild(L[p[0]]);
     });
-    var rain = rainEngine(L.rain);
+    var rain = rainEngine(L.rain, opt.seed), eyes = eyeEngine(stage, screen, L);
+    /* only the stage on screen animates: sections out of view pause their rain, glare and motion */
+    var seenNow = true;
+    if (!opt.always && "IntersectionObserver" in window) {   /* opt.always: keep running off screen (tests) */
+      seenNow = false;
+      new IntersectionObserver(function (es) {
+        var v = es[es.length - 1].isIntersecting; if (v === seenNow) return; seenNow = v; apply(true);
+      }, { threshold: 0.15 }).observe(stage);
+    }
     var glare = glareEngine(stage, screen, L.glare);
     L.signal.innerHTML = "<span>No signal</span>";
 
@@ -267,7 +347,7 @@
       var fr = iframe();
       if (!fr || e.source !== fr.contentWindow || !e.data) return;
       if (e.data.type === "cond:hello") send();
-      if (e.data.type === "cond:look") glare.look(e.data.out ? null : e.data.x, e.data.y);
+      if (e.data.type === "cond:look") { glare.look(e.data.out ? null : e.data.x, e.data.y); eyes.look(e.data.out ? null : e.data.x, e.data.y); }
       if (e.data.type === "cond:regrip" && frame) {      /* the phone slides down in the hand, then settles */
         frame.classList.remove("cond-regrip"); void frame.offsetWidth; frame.classList.add("cond-regrip");
         setTimeout(function () { frame.classList.remove("cond-regrip"); }, 700);
@@ -278,20 +358,22 @@
       if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "cond:set", on: Object.keys(on), device: { name: device, input: input, hand: hand } }, "*");
     }
 
-    function apply() {
+    function apply(quiet) {   /* quiet: only the visibility changed, so don't re-tell the prototype */
       /* optics on the screen, colour on the frame (see the note at the top) */
       var optics = on.blur && on.cataract ? OPTICS.both : on.cataract ? OPTICS.cataract : on.blur ? OPTICS.blur : "";
-      var f = [optics]; if (on.glare) f.push("contrast(.8) brightness(1.08)");
+      var f = [optics]; if (on.glare) f.push("contrast(.8) brightness(1.08)"); if (on.retino && !on.blur) f.push("blur(.9px)");
       screen.style.filter = f.join(" ").trim();
       var col = ["protan", "deutan", "tritan", "mono"].filter(function (k) { return on[k]; })[0];
       if (frame) frame.style.filter = col ? "url(#cond-" + col + ")" : "";
       L.glare.style.display = on.glare ? "block" : "none";
-      glare.run(!!on.glare);
+      glare.run(!!on.glare && seenNow);
       L.haze.style.display = on.cataract ? "block" : "none";
+      eyes.run({ amd: !!on.amd, glaucoma: !!on.glaucoma, retino: !!on.retino });
       L.rain.style.display = on.rain ? "block" : "none";
-      rain.run(!!on.rain);
+      rain.run(!!on.rain && seenNow);
       L.signal.style.display = on.nosignal ? "block" : "none";
       if (frame) frame.classList.toggle("cond-moving", !!on.motion);
+      stage.classList.toggle("cond-offscreen", !seenNow);
       if (opt.resize) {
         var want = on.small ? byId.small.size : null;
         if ((want && !stage._condSmall) || (!want && stage._condSmall)) { stage._condSmall = !!want; opt.resize(want); }
@@ -305,6 +387,7 @@
       panel.querySelectorAll(".cond-chip").forEach(function (b) { b.setAttribute("aria-pressed", String(!!on[b.getAttribute("data-c")])); });
       box.classList.toggle("has-on", ids.length > 0);
       btn.querySelector(".n").textContent = ids.length || "";
+      if (quiet) return;
       send();
       if (opt.onChange) opt.onChange(ids);
     }

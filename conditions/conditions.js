@@ -30,6 +30,12 @@ window.CONDITIONS = {
       need: "Glasses left in the car: text needs size and clear hierarchy." },
     { id: "cataract", name: "Cataracts",       group: "vision", suits: ["any"], layer: "viewer", approx: true, status: "ready",
       need: "Hazy, yellowed, low contrast: strong contrast and large text carry the screen." },
+    { id: "amd",      name: "Macular degeneration", group: "vision", suits: ["any"], layer: "viewer", approx: true, status: "ready", gaze: true,
+      need: "A blur where you look, sides still clear: big text, and key things not only in one spot." },
+    { id: "glaucoma", name: "Glaucoma",        group: "vision", suits: ["any"], layer: "viewer", approx: true, status: "ready", gaze: true,
+      need: "Side vision fades: keep related things close, and don't rely on the edges of the screen." },
+    { id: "retino",   name: "Diabetic retinopathy", group: "vision", suits: ["any"], layer: "viewer", approx: true, status: "ready", gaze: true,
+      need: "Patchy spots and blur: say things twice (word and icon), and give text room." },
 
     { id: "protan",   name: "Red-weak",        group: "colour", suits: ["any"], layer: "viewer", approx: true, status: "ready",
       need: "Red and green look alike: never let colour alone carry meaning." },
@@ -44,8 +50,8 @@ window.CONDITIONS = {
       need: "Bright sun washes out the screen: contrast must be strong, not pale grey." },
     { id: "rain",     name: "Rain on screen",  group: "around", suits: ["touch"],           layer: "viewer+kit", status: "ready",
       need: "Wet glass misreads touches and presses things by itself: every action needs an easy undo." },
-    { id: "motion",   name: "In a vehicle",    group: "around", suits: ["phone", "tablet", "watch"],           layer: "viewer", status: "ready",
-      need: "The screen won't keep still: targets must be big, nothing needs precision." },
+    { id: "motion",   name: "On the move",     group: "around", suits: ["phone", "tablet", "watch"],           layer: "viewer", status: "ready",
+      need: "Walking, running or in a vehicle, the screen won't keep still: targets must be big, nothing needs precision." },
 
     { id: "fat",      name: "Imprecise touch", group: "touch",  suits: ["touch"], layer: "kit", status: "ready",
       need: "A fingertip is a blob, not a point: bigger targets, more space between them." },
