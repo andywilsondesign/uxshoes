@@ -185,9 +185,10 @@
   if (fsel) fsel.addEventListener("change", function () { filterBy(fsel.value); });
 
   /* ---------- the left panel, from content blocks ---------- */
+  var cur = null;   /* the scenario being drawn: a people block without items uses its people */
   function block(b) {
     if (typeof b === "string") return "<p>" + esc(b) + "</p>";
-    var items = b.items || [];
+    var items = b.items || (b.type === "people" && cur ? cur.people : []);
     switch (b.type) {
       case "eyebrow": return '<div class="eyebrow">' + esc(b.text) + "</div>";
       case "title": return "<h2>" + esc(b.text) + "</h2>";
@@ -222,6 +223,7 @@
 
   /* ---------- sections ---------- */
   S.forEach(function (s) {
+    cur = s;
     var opts = options(s), d = dev(s);
     var sec = h("section", { class: "sec", id: s.id });
     var many = s.scenes.length > 1;
