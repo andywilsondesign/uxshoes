@@ -135,6 +135,8 @@ Sources:
 - **Situations first.** Rain, glare, gloves and a moving car are things anyone has felt. Microsoft's Inclusive Design toolkit links permanent, temporary and situational limits on one spectrum: design for one, extend to many.
 - **Every effect is paired with its design need.** Research on disability simulations (Nario-Redmond and colleagues, 2017) found short simulations raised distress and pity but didn't improve attitudes or willingness to help. So the toasts point at what to design, not at how hard life is.
 - **Vision and colour effects say "An approximation".** They are not "what it's like".
+- **Short looks only.** The effects are made to be uncomfortable, and looking at them for long tires the eyes. The menu says so under its chips. The README's "Look after your eyes" note covers showing them to others.
+- **Shelved (8 December 2026):** long- and short-sighted, which tied blur to the zoom, are shelved. Trying to focus through them strained the eyes more than the other effects do. They're kept outside the public repo.
 
 ## References checked (7 December 2026)
 

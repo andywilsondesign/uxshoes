@@ -306,6 +306,7 @@
       });
       panel.appendChild(all);
     }
+    panel.appendChild(el("p", "cond-care", "Short looks only: turn effects off if your eyes tire."));
     var off = el("button", "cond-off", "Turn all off"); off.type = "button";
     off.addEventListener("click", function () { on = {}; apply(); cap.innerHTML = ""; });
     panel.appendChild(off);

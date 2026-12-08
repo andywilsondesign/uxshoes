@@ -22,6 +22,7 @@
 .cond-chip.is-default::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-left: 6px; vertical-align: middle; opacity: .6; }
 .cond-all { align-self: flex-start; border: 1px solid #c9ccd1; background: #fff; color: #1f2328; cursor: pointer; padding: 5px 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; }
 .cond-all:hover { border-color: #1f2328; }
+.cond-care { margin: 0; max-width: 280px; font-size: 12px; color: #6b6f76; }
 .cond-off { align-self: flex-start; border: 0; background: none; color: #2f5d8a; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
 
 /* ---- caption: the design need ---- */

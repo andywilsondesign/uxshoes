@@ -50,6 +50,11 @@ UXShoes is a storytelling framework, not an accessibility tool. Its conditions a
 - They don't measure or certify accessibility.
 - They are no substitute for research with the people concerned, or for testing against standards such as WCAG.
 
+**Look after your eyes, and your audience's.** The blur, glare, motion and sight-loss effects are made to be uncomfortable, and staring at them can leave your eyes tired or strained.
+- Use them in short looks: a few seconds to make the point, then turn them off.
+- Take breaks, and stop if your eyes ache, you get a headache or you feel unwell.
+- When you show them to others, say so first, keep it brief and let people look away. Motion and flicker can affect people with vestibular disorders, migraine or photosensitivity.
+
 Treat it as a prospective exercise: a way for designers to tell a story and start a conversation. What you show with it, and what you conclude from it, is your responsibility. Use it at your own discretion. It's provided as it is, without warranty of any kind (see [LICENSE](LICENSE)).
 
 ## Fork it, and keep the thread

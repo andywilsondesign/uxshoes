@@ -405,6 +405,10 @@
     stage.querySelectorAll(".controls, .scene-label, .cond").forEach(function (el) {
       el.addEventListener("mouseenter", function () { set(stage.classList.contains("focus-scene"), 0); });
     });
+    /* the zoom buttons are about the device: bring it back into focus */
+    stage.querySelectorAll('.controls [data-a="out"], .controls [data-a="fit"], .controls [data-a="in"]').forEach(function (el) {
+      el.addEventListener("mouseenter", function () { set(false, 0); });
+    });
   }
 
   /* ---------- see-through window: a prototype can ask to show the scene, sharp, behind its screen ----------
