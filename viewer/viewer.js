@@ -1,26 +1,23 @@
-/* UXShoes viewer. Reads content from window.UXS: hats (people), stages (groups), jobs (optional),
-   sections (scenarios), scenes, devices, references (how it works today, as images), decisions (optional status)
-   and labels (every word the viewer shows). Never names a project or a scenario itself.
-   Visible text stays plain: no internal IDs or codes on the surface; detail sits in collapsibles. */
+/* UXShoes viewer. Renders a project's content (window.UXS) as one full-screen section per scenario:
+   a content panel on the left, the prototype in a device over a scene on the right, navigation in the header.
+   It never names a project or a scenario itself. The content format, in short:
+
+   UXS.project   { title, subtitle, indexTitle, intro }        intro may hold simple HTML
+   UXS.people    { key: { name, note } }                        optional: who scenarios are for
+   UXS.groups    [ { id, name } ]                               optional: headings on the index
+   UXS.scenarios [ { id, group, name, summary, people: [keys], device, scenes: [ids], conditions: [ids],
+                     variants: [ { name, src, status } ], panel: [blocks] } ]
+   UXS.scenes    { id: { label, tint } }    UXS.sceneFile(id) -> image path
+   UXS.devices   { phone: { w, h, label }, ... }
+   UXS.references { scenarioId: [ { img, cap, masks } ] }  + UXS.referenceBase: how it works today, as images
+   UXS.status(variant) -> "red" | "amber" | "green" | "grey"   optional status dot
+   UXS.labels    { ... }                                        every word the viewer shows
+
+   Panel blocks: { type: "eyebrow" | "title" | "lead" | "note" | "text" | "heading" | "people" | "list" | "quotes" | "html" | "collapsible" }
+   (see block() below). Without a panel, a minimal one is built from the scenario's group, name, people and summary. */
 (function () {
   "use strict";
-  var F = window.UXS, S = F.sections;
-  /* where the engine lives, so screens resolve wherever a project keeps its copy */
-  var ENGINE = (document.currentScript && document.currentScript.src || "").replace(/viewer\/viewer\.js(\?.*)?$/, "");
-  var abs = function (u) { try { return new URL(u, document.baseURI).href; } catch (_) { return u; } };
-  /* every visible word, overridable by content (UXS.labels) */
-  var L = {
-    allScenarios: "All scenarios", showFor: "Show scenarios for", everyone: "Everyone",
-    colScenario: "Scenario", colWho: "Who", colDesigns: "Designs", noneYet: "None yet",
-    newDesign: "New design", notStarted: "not started", reference: "Today", referenceNote: "Reference",
-    pocket: "Other scenarios in mind", pocketSub: "Not modelled yet.", pocketFits: "Might fit in", runsThrough: "runs through several",
-    alsoCovers: "Also covers", shows: "Shows", couldStretch: "Could stretch to", related: "Related",
-    context: "Context", evidence: "Evidence", questions: "Open questions"
-  };
-  for (var lk in (F.labels || {})) L[lk] = F.labels[lk];
-  var REFS = F.references || {};
-  var J = F.jobs || {}; F.hats = F.hats || {};
-  var jobOf = function (s) { return J[s.job] || { hats: s.hats || "", name: s.name }; };
+  var F = window.UXS || {}, S = F.scenarios || [];
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
   var h = function (tag, attrs, html) {
     var e = document.createElement(tag);
@@ -28,219 +25,262 @@
     if (html != null) e.innerHTML = html;
     return e;
   };
-  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var num = function (i) { return (i < 9 ? "0" : "") + (i + 1); };
-  var byId = {}; S.forEach(function (s, i) { s.n = i; byId[s.id] = s; });
-  var stageName = {}; F.stages.forEach(function (st) { stageName[st.id] = st.name; });
-  var who = function (hats) { return hats.split("").map(function (k) { return F.hats[k].name; }); };
+  /* where the engine lives, so screens resolve wherever a project keeps its copy */
+  var ENGINE = (document.currentScript && document.currentScript.src || "").replace(/viewer\/viewer\.js(\?.*)?$/, "");
+  var abs = function (u) { try { return new URL(u, document.baseURI).href; } catch (_) { return u; } };
 
-  /* ---------- what each section also holds (read from jobs.js) ---------- */
-  function related(sec) {
-    var r = { folded: [], states: [], stretch: [] };
-    Object.keys(J).forEach(function (id) {
-      var j = J[id];
-      if (j.fit === "fold" && j.section === sec.id) r.folded.push(j.name);
-      if (j.fit === "quality" && j.sections.indexOf(sec.id) > -1) r.states.push(j.name);
-      if (j.fit === "service" && j.near === sec.id) r.stretch.push(j.name);
-    });
-    return r;
-  }
+  var L = {
+    home: "Home", allScenarios: "All scenarios", scenario: "Scenario", variant: "Variant",
+    prevScenario: "Previous scenario (↑)", nextScenario: "Next scenario (↓)",
+    prevVariant: "Previous variant (←)", nextVariant: "Next variant (→)",
+    showFor: "Show scenarios for", everyone: "Everyone",
+    colScenario: "Scenario", colWho: "Who", colDesigns: "Designs", noneYet: "None yet",
+    newDesign: "New design", notStarted: "not started", reference: "Today", referenceNote: "Reference",
+    zoomOut: "Zoom out", fit: "Fit", zoomIn: "Zoom in", sceneHide: "Hide the scene", sceneShow: "Show the scene",
+    fullOpen: "Full screen", fullClose: "Close full screen (Esc)", prevScene: "Previous scene", nextScene: "Next scene"
+  };
+  for (var lk in (F.labels || {})) L[lk] = F.labels[lk];
+  var P = F.project || {}, PEOPLE = F.people || {}, GROUPS = F.groups || [], REFS = F.references || {};
+  var DEVICES = F.devices || { phone: { w: 360, h: 760, label: "Phone" }, laptop: { w: 1280, h: 800, label: "Laptop" } };
+  var sceneFile = F.sceneFile || function (id) { return "scenes/" + id + ".jpg"; };
+  var byId = {}; S.forEach(function (s, i) { s.n = i; byId[s.id] = s; s.people = s.people || []; s.scenes = s.scenes || []; s.device = s.device || "phone"; });
 
-  /* ---------- confidence colour of a design variant (plan §6.3) ---------- */
-  function colour(v) {
-    if (!v || !v.decisions || !v.decisions.length || !F.decisions) return "grey";
-    var ds = v.decisions.map(function (id) { return F.decisions[id]; }).filter(Boolean);
-    if (!ds.length) return "grey";
-    if (ds.some(function (d) { return d.status === "Contradicted"; })) return "red";
-    var key = ds.filter(function (d) { return d.key; });
-    if (key.some(function (d) { return d.status === "Untested" && /low/i.test(d.confidence || ""); })) return "amber";
-    if (key.every(function (d) { return d.status === "Supported" || d.status === "Not for validation"; })) return "green";
-    return "amber";
-  }
+  /* ---------- icons (24 px, stroke) ---------- */
+  var I = function (d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; };
+  var ICON = {
+    home: I('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+    up: I('<path d="m6 15 6-6 6 6"/>'), down: I('<path d="m6 9 6 6 6-6"/>'),
+    left: I('<path d="m15 6-6 6 6 6"/>'), right: I('<path d="m9 6 6 6-6 6"/>'),
+    minus: I('<path d="M6 12h12"/>'), plus: I('<path d="M12 6v12M6 12h12"/>'),
+    fit: I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    eye: I('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'),
+    eyeOff: I('<path d="M2.5 12S6 5.5 12 5.5c2 0 3.7.7 5.1 1.7M21.5 12s-1.3 2.4-3.7 4.3M14.1 18.2c-.7.2-1.4.3-2.1.3-6 0-9.5-6.5-9.5-6.5s1-1.9 2.9-3.6"/><path d="M3.5 3.5l17 17"/>'),
+    expand: I('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'),
+    collapse: I('<path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/>')
+  };
 
-  /* ---------- the screens a section can show ---------- */
+  /* ---------- the screens a scenario can show ---------- */
+  var status = function (v) { return F.status ? F.status(v) || "grey" : (v && v.status) || "grey"; };
   function placeholder(s) {
     return ENGINE + "screens/placeholder.html?device=" + s.device + "&title=" + encodeURIComponent(s.name) +
-      "&statement=" + encodeURIComponent(s.statement);
+      "&statement=" + encodeURIComponent(s.summary || "");
   }
   function options(s) {
-    var o = (s.variants || []).map(function (v) { return { name: v.name, src: v.src, dot: colour(v) }; });
+    var o = (s.variants || []).map(function (v) { return { name: v.name, src: v.src, dot: status(v) }; });
     if (REFS[s.id]) {
       if (!o.length) o.push({ name: L.newDesign, note: L.notStarted, src: placeholder(s), dot: "grey" });
       var items = REFS[s.id].map(function (it) { return { img: abs((F.referenceBase || "") + it.img), cap: it.cap, masks: it.masks || [] }; });
       o.push({ name: L.reference, ref: true, src: ENGINE + "screens/reference.html?device=" + s.device + "#" +
         encodeURIComponent(JSON.stringify({ label: L.reference, note: L.referenceNote, items: items })) });
     }
-    if (!o.length) o.push({ name: L.newDesign, src: placeholder(s) });
+    if (!o.length) o.push({ name: L.newDesign, note: L.notStarted, src: placeholder(s), dot: "grey" });
     return o;
   }
+  var groupName = {}; GROUPS.forEach(function (g) { groupName[g.id] = g.name; });
+  var personName = function (k) { return (PEOPLE[k] && PEOPLE[k].name) || k; };
 
-  /* ---------- header ---------- */
-  var sel = $("#jump");
+  /* ---------- page skeleton: made here unless the project's index.html already has it ---------- */
+  var head = $("header.vh") || document.body.insertBefore(h("header", { class: "vh" }), document.body.firstChild);
+  head.innerHTML =
+    '<a class="brand" href="#" data-go="index">' + esc(P.title || "UXShoes") + (P.subtitle ? " <span>· " + esc(P.subtitle) + "</span>" : "") + "</a>" +
+    '<nav class="nav" aria-label="Scenarios and variants">' +
+      '<button class="ib" id="home" title="' + esc(L.home) + ' (Home)" aria-label="' + esc(L.home) + '">' + ICON.home + "</button>" +
+      '<span class="sep"></span>' +
+      '<select id="jump" aria-label="' + esc(L.scenario) + '"></select>' +
+      '<span class="pair"><button class="ib" id="prev" title="' + esc(L.prevScenario) + '" aria-label="' + esc(L.prevScenario) + '">' + ICON.up + "</button>" +
+      '<button class="ib" id="next" title="' + esc(L.nextScenario) + '" aria-label="' + esc(L.nextScenario) + '">' + ICON.down + "</button></span>" +
+      '<span class="sep"></span>' +
+      '<span class="vwrap"><span class="dot none" id="vdot"></span><select id="variant" aria-label="' + esc(L.variant) + '" disabled></select></span>' +
+      '<span class="pair"><button class="ib" id="vprev" title="' + esc(L.prevVariant) + '" aria-label="' + esc(L.prevVariant) + '" disabled>' + ICON.left + "</button>" +
+      '<button class="ib" id="vnext" title="' + esc(L.nextVariant) + '" aria-label="' + esc(L.nextVariant) + '" disabled>' + ICON.right + "</button></span>" +
+    "</nav>";
+  var idx = $("#index") || document.body.insertBefore(h("div", { class: "index", id: "index" }), head.nextSibling);
+  var main = $("#sections") || document.body.insertBefore(h("main", { id: "sections" }), idx.nextSibling);
+  if (P.title) document.title = P.title + (P.subtitle ? " · " + P.subtitle : "");
+
+  var sel = $("#jump"), vsel = $("#variant");
   sel.appendChild(h("option", { value: "index" }, esc(L.allScenarios)));
   S.forEach(function (s, i) { sel.appendChild(h("option", { value: s.id }, num(i) + "  " + esc(s.name))); });
   sel.addEventListener("change", function () { go(sel.value); });
   $("#prev").addEventListener("click", function () { step(-1); });
   $("#next").addEventListener("click", function () { step(1); });
   $("#home").addEventListener("click", function () { go("index"); });
+  head.querySelector(".brand").addEventListener("click", function (e) { e.preventDefault(); go("index"); });
+  vsel.addEventListener("change", function () { if (current > -1) setOption(S[current], +vsel.value); });
+  $("#vprev").addEventListener("click", function () { stepVariant(-1); });
+  $("#vnext").addEventListener("click", function () { stepVariant(1); });
 
-  /* ---------- index: filter + table ---------- */
-  var idx = $("#index");
-  var used = {};
-  S.forEach(function (s) { jobOf(s).hats.split("").forEach(function (k) { used[k] = true; }); });
-  var filter = h("label", { class: "filter" }, '<span class="flabel">' + esc(L.showFor) + "</span>");
-  var fsel = h("select", { "aria-label": L.showFor });
-  fsel.appendChild(h("option", { value: "" }, esc(L.everyone)));
-  Object.keys(F.hats).forEach(function (k) { if (used[k]) fsel.appendChild(h("option", { value: k }, esc(F.hats[k].name))); });
-  filter.appendChild(fsel);
-  idx.appendChild(filter);
-
+  /* ---------- index: title, intro, optional people filter, the scenarios ---------- */
+  idx.innerHTML = "<h1>" + esc(P.indexTitle || L.allScenarios) + "</h1>" + (P.intro ? '<div class="lede">' + P.intro + "</div>" : "");
+  var used = {}; S.forEach(function (s) { s.people.forEach(function (k) { used[k] = true; }); });
+  var fsel = null;
+  if (Object.keys(used).length) {
+    var filter = h("label", { class: "filter" }, '<span class="flabel">' + esc(L.showFor) + "</span>");
+    fsel = h("select", { "aria-label": L.showFor });
+    fsel.appendChild(h("option", { value: "" }, esc(L.everyone)));
+    Object.keys(PEOPLE).concat(Object.keys(used).filter(function (k) { return !PEOPLE[k]; }))
+      .forEach(function (k) { if (used[k]) fsel.appendChild(h("option", { value: k }, esc(personName(k)))); });
+    filter.appendChild(fsel);
+    idx.appendChild(filter);
+  }
   var table = h("table", { class: "jobs" });
   table.innerHTML = "<thead><tr><th></th><th>" + esc(L.colScenario) + "</th><th>" + esc(L.colWho) + "</th><th>" + esc(L.colDesigns) + "</th></tr></thead>";
   var tbody = h("tbody");
-  F.stages.forEach(function (st) {
-    var secs = S.filter(function (s) { return s.stage === st.id; });
+  GROUPS.concat([{ id: null }]).forEach(function (g) {
+    var secs = S.filter(function (s) { return g.id === null ? !groupName[s.group] : s.group === g.id; });
     if (!secs.length) return;
-    tbody.appendChild(h("tr", { class: "stage", "data-stage": st.id }, '<td colspan="4">' + esc(st.name) + "</td>"));
+    if (g.id !== null) tbody.appendChild(h("tr", { class: "stage", "data-stage": g.id }, '<td colspan="4">' + esc(g.name) + "</td>"));
     secs.forEach(function (s) {
-      var j = jobOf(s), n = (s.variants || []).length;
-      var tr = h("tr", { class: "job", "data-hats": j.hats, "data-stage": st.id },
+      var n = (s.variants || []).length;
+      var tr = h("tr", { class: "job", "data-people": " " + s.people.join(" ") + " ", "data-stage": g.id || "" },
         '<td class="num">' + num(s.n) + "</td>" +
-        '<td><a href="#' + s.id + '">' + esc(s.name) + '</a><div class="stmt">' + esc(s.statement) + "</div></td>" +
-        '<td class="who">' + who(j.hats).map(esc).join("<br>") + "</td>" +
-        '<td class="des">' + (n ? (s.variants.map(function (v) { return '<span class="dot ' + colour(v) + '"></span>'; }).join("") + " " + n) : '<span class="none">' + esc(L.noneYet) + "</span>") + "</td>");
+        '<td><a href="#' + s.id + '">' + esc(s.name) + "</a>" + (s.summary ? '<div class="stmt">' + esc(s.summary) + "</div>" : "") + "</td>" +
+        '<td class="who">' + s.people.map(function (k) { return esc(personName(k)); }).join("<br>") + "</td>" +
+        '<td class="des">' + (n ? s.variants.map(function (v) { return '<span class="dot ' + status(v) + '"></span>'; }).join("") + " " + n : '<span class="none">' + esc(L.noneYet) + "</span>") + "</td>");
       tr.addEventListener("click", function (e) { if (e.target.tagName !== "A") go(s.id); });
       tbody.appendChild(tr);
     });
   });
   table.appendChild(tbody);
   idx.appendChild(table);
-  fsel.addEventListener("change", function () {
-    var k = fsel.value, shown = {};
+  function filterBy(k) {
+    if (!fsel) return;
+    fsel.value = k; var shown = {};
     tbody.querySelectorAll("tr.job").forEach(function (tr) {
-      var on = !k || tr.getAttribute("data-hats").indexOf(k) > -1;
+      var on = !k || tr.getAttribute("data-people").indexOf(" " + k + " ") > -1;
       tr.style.display = on ? "" : "none";
       if (on) shown[tr.getAttribute("data-stage")] = true;
     });
     tbody.querySelectorAll("tr.stage").forEach(function (tr) { tr.style.display = shown[tr.getAttribute("data-stage")] ? "" : "none"; });
-  });
+  }
+  if (fsel) fsel.addEventListener("change", function () { filterBy(fsel.value); });
 
-  /* back pocket: collapsed */
-  var pocketIds = Object.keys(J).filter(function (id) { var f = J[id].fit; return f === "service" || f === "quality"; });
-  var pocket = h("details", { class: "pocket" },
-    "<summary>" + esc(L.pocket) + "<span class=\"n\">" + pocketIds.length + "</span></summary>" +
-    '<p class="sub">' + esc(L.pocketSub) + "</p>");
-  var pt = h("table", { class: "jobs small" });
-  pt.innerHTML = "<thead><tr><th>" + esc(L.colScenario) + "</th><th>" + esc(L.colWho) + "</th><th>" + esc(L.pocketFits) + "</th></tr></thead>";
-  var pb = h("tbody");
-  pocketIds.forEach(function (id) {
-    var j = J[id];
-    var targets = (j.sections || [j.near]).map(function (sid) { return '<a href="#' + sid + '">' + esc(byId[sid].name) + "</a>"; }).join(", ");
-    pb.appendChild(h("tr", null, "<td>" + esc(j.name) + (j.fit === "quality" ? ' <span class="kind">' + esc(L.runsThrough) + "</span>" : "") + "</td>" +
-      '<td class="who">' + who(j.hats).map(esc).join("<br>") + "</td><td>" + targets + "</td>"));
-  });
-  pt.appendChild(pb); pocket.appendChild(pt); idx.appendChild(pocket);
+  /* ---------- the left panel, from content blocks ---------- */
+  function block(b) {
+    if (typeof b === "string") return "<p>" + esc(b) + "</p>";
+    var items = b.items || [];
+    switch (b.type) {
+      case "eyebrow": return '<div class="eyebrow">' + esc(b.text) + "</div>";
+      case "title": return "<h2>" + esc(b.text) + "</h2>";
+      case "lead": return '<p class="statement">' + esc(b.text) + "</p>";
+      case "note": return '<p class="moment">' + esc(b.text) + "</p>";
+      case "text": return "<p>" + esc(b.text) + "</p>";
+      case "heading": return "<h5>" + esc(b.text) + "</h5>";
+      case "html": return b.html || "";
+      case "people": return '<div class="who-line">' + items.map(function (k) {
+          var p = PEOPLE[k] || { name: k };
+          return '<button type="button" class="person" data-person="' + esc(k) + '" title="' + esc(p.note || "") + '">' + esc(p.name) + "</button>";
+        }).join("") + "</div>";
+      case "list": return "<ul>" + items.map(function (it) {
+          return typeof it === "string" ? "<li>" + esc(it) + "</li>" : "<li>" + (it.html || esc(it.text)) + (it.note ? '<span class="src">' + esc(it.note) + "</span>" : "") + "</li>";
+        }).join("") + "</ul>";
+      case "quotes": return "<ul>" + items.map(function (it) { return "<li><q>" + esc(it.q) + "</q>" + (it.src ? '<span class="src">' + esc(it.src) + "</span>" : "") + "</li>"; }).join("") + "</ul>";
+      case "collapsible":
+        var count = b.count != null ? b.count : (b.blocks || []).reduce(function (n, x) { return n + ((x.items || []).length); }, 0);
+        return "<details" + (b.open ? " open" : "") + "><summary>" + esc(b.title) + (count ? '<span class="n">' + count + "</span>" : "") + "</summary>" +
+          (b.blocks || []).map(block).join("") + "</details>";
+      default: return "";
+    }
+  }
+  function defaultPanel(s) {
+    var p = [];
+    if (groupName[s.group]) p.push({ type: "eyebrow", text: groupName[s.group] });
+    p.push({ type: "title", text: s.name });
+    if (s.people.length) p.push({ type: "people", items: s.people });
+    if (s.summary) p.push({ type: "lead", text: s.summary });
+    return p;
+  }
 
   /* ---------- sections ---------- */
-  var main = $("#sections");
-  S.forEach(function (s, i) {
-    var j = jobOf(s), r = related(s), opts = options(s);
+  S.forEach(function (s) {
+    var opts = options(s), d = DEVICES[s.device] || DEVICES.phone;
     var sec = h("section", { class: "sec", id: s.id });
-    var variants = opts.length > 1
-      ? '<div class="block variants">' + opts.map(function (o, k) {
-          return '<button class="variant' + (k ? "" : " on") + (o.ref ? " ref" : "") + '" data-k="' + k + '">' +
-            (o.ref ? '<span class="refmark">◧</span>' : '<span class="dot ' + (o.dot || "grey") + '"></span>') +
-            esc(o.name) + (o.note ? ' <span class="note">' + esc(o.note) + "</span>" : "") + "</button>";
-        }).join("") + "</div>"
-      : "";
-    var rel = [];
-    if (r.folded.length) rel.push("<li><b>" + esc(L.alsoCovers) + "</b> " + r.folded.map(esc).join("; ") + "</li>");
-    if (r.states.length) rel.push("<li><b>" + esc(L.shows) + "</b> " + r.states.map(esc).join("; ") + "</li>");
-    if (r.stretch.length) rel.push("<li><b>" + esc(L.couldStretch) + "</b> " + r.stretch.map(esc).join("; ") + "</li>");
-    var list = function (items, fn) { return "<ul>" + items.map(fn).join("") + "</ul>"; };
+    var many = s.scenes.length > 1;
     sec.innerHTML =
-      '<div class="left">' +
-        '<div class="eyebrow">' + esc(stageName[s.stage]) + "</div>" +
-        "<h2>" + esc(s.name) + "</h2>" +
-        '<div class="who-line">' + who(j.hats).map(function (n, k) { return '<span title="' + esc(F.hats[j.hats[k]].note) + '">' + esc(n) + "</span>"; }).join("") + "</div>" +
-        '<p class="statement">' + esc(s.statement) + "</p>" +
-        '<p class="moment">' + esc(s.moment) + "</p>" +
-        variants +
-        '<details><summary>' + esc(L.context) + '<span class="n">' + (s.cues.length + rel.length) + "</span></summary>" +
-          list(s.cues, function (c) { return "<li>" + esc(c.t) + '<span class="src">' + esc(c.s) + " · " + esc(c.c) + "</span></li>"; }) +
-          (rel.length ? '<h5>' + esc(L.related) + '</h5><ul class="rel">' + rel.join("") + "</ul>" : "") + "</details>" +
-        '<details><summary>' + esc(L.evidence) + '<span class="n">' + s.evidence.length + "</span></summary>" +
-          list(s.evidence, function (e) { return "<li><q>" + esc(e.q) + '</q><span class="src">' + esc(e.s) + "</span></li>"; }) + "</details>" +
-        '<details><summary>' + esc(L.questions) + '<span class="n">' + s.unknowns.length + "</span></summary>" +
-          list(s.unknowns, function (u) { return "<li>" + esc(u) + "</li>"; }) + "</details>" +
-      "</div>" +
-      '<div class="stage">' +
+      '<div class="left">' + (s.panel || defaultPanel(s)).map(block).join("") + "</div>" +
+      '<div class="stage' + (s.scenes.length ? "" : " noscene noscenes") + '">' +
         '<div class="scene"></div>' +
         '<div class="controls">' +
-          '<button class="ib" data-a="out" title="Zoom out">−</button>' +
-          '<button class="ib" data-a="fit" title="Fit">Fit</button>' +
-          '<button class="ib" data-a="in" title="Zoom in">+</button>' +
-          '<button class="ib" data-a="scene" title="Hide or show the scene">◐</button>' +
-          '<button class="ib" data-a="full" title="Full screen (Esc to close)">⤢</button>' +
+          '<button class="ib" data-a="out" title="' + esc(L.zoomOut) + '" aria-label="' + esc(L.zoomOut) + '">' + ICON.minus + "</button>" +
+          '<button class="ib" data-a="fit" title="' + esc(L.fit) + '" aria-label="' + esc(L.fit) + '">' + ICON.fit + "</button>" +
+          '<button class="ib" data-a="in" title="' + esc(L.zoomIn) + '" aria-label="' + esc(L.zoomIn) + '">' + ICON.plus + "</button>" +
+          (s.scenes.length ? '<button class="ib" data-a="scene" title="' + esc(L.sceneHide) + '" aria-label="' + esc(L.sceneHide) + '" aria-pressed="true">' + ICON.eye + "</button>" : "") +
+          '<button class="ib" data-a="full" title="' + esc(L.fullOpen) + '" aria-label="' + esc(L.fullOpen) + '">' + ICON.expand + "</button>" +
         "</div>" +
-        '<div class="device ' + s.device + '"><div class="frame"><div class="screen" style="width:' + F.devices[s.device].w + "px;height:" + F.devices[s.device].h + 'px"><div class="peek"></div><div class="loading">Loading…</div></div></div>' +
+        '<div class="device ' + s.device + '"><div class="frame"><div class="screen" style="width:' + d.w + "px;height:" + d.h + 'px"><div class="peek"></div><div class="loading">Loading…</div></div></div>' +
           (s.device === "laptop" ? '<div class="base"></div>' : "") + "</div>" +
-        '<div class="scene-label"></div>' +
+        (s.scenes.length ? '<div class="scene-label">' + (many ? '<button data-d="-1" title="' + esc(L.prevScene) + '" aria-label="' + esc(L.prevScene) + '">‹</button>' : "") +
+          '<span class="lab"></span>' + (many ? '<button data-d="1" title="' + esc(L.nextScene) + '" aria-label="' + esc(L.nextScene) + '">›</button>' : "") + "</div>" : "") +
       "</div>";
     main.appendChild(sec);
     s.el = sec; s.zoom = 1; s.opts = opts; s.k = 0;
-    setScene(s, s.scenes[0]);
+    if (s.scenes.length) setScene(s, s.scenes[0]);
     if (window.CONDITIONS_UI) s.cond = CONDITIONS_UI.attach(sec.querySelector(".stage"), { device: s.device, screen: ".screen", frame: ".frame",
       resize: function (size) { s.size = size; fit(s); } });
     focusShift(s);
+    sec.querySelectorAll(".person").forEach(function (b) {
+      b.addEventListener("click", function () { filterBy(b.getAttribute("data-person")); go("index"); });
+    });
+    sec.querySelectorAll(".scene-label button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (sec.querySelector(".stage").classList.contains("noscene")) return;
+        var k = (s.scenes.indexOf(s.sceneId) + (+b.getAttribute("data-d")) + s.scenes.length) % s.scenes.length;
+        setScene(s, s.scenes[k]);
+      });
+    });
     sec.querySelector(".controls").addEventListener("click", function (e) {
-      var a = e.target.getAttribute("data-a"); if (!a) return;
+      var btn = e.target.closest("[data-a]"); if (!btn) return;
+      var a = btn.getAttribute("data-a");
       if (a === "in") s.zoom = Math.min(2.5, s.zoom * 1.15);
       if (a === "out") s.zoom = Math.max(.4, s.zoom / 1.15);
       if (a === "fit") s.zoom = 1;
-      if (a === "scene") sec.querySelector(".stage").classList.toggle("noscene");
+      if (a === "scene") showScene(s, sec.querySelector(".stage").classList.contains("noscene"));
       if (a === "full") toggleFull(s);
       fit(s);
-    });
-    sec.querySelectorAll(".variant").forEach(function (el) {
-      el.addEventListener("click", function () { setOption(s, +el.getAttribute("data-k")); });
     });
   });
 
   /* ---------- scenes ---------- */
   function setScene(s, id) {
-    var sc = F.scenes[id] || { label: id, tint: "#888" };
+    var sc = (F.scenes || {})[id] || { label: id, tint: "#888" };
     var el = s.el.querySelector(".scene");
     el.classList.add("placeholder");
     el.style.backgroundImage = "linear-gradient(160deg, " + sc.tint + ", #3b3a37)";
-    var img = new Image();
     s.sceneBg = el.style.backgroundImage;
+    var img = new Image();
     img.onload = function () {
       if (s.sceneId !== id) return;
       el.classList.remove("placeholder");
-      s.sceneBg = el.style.backgroundImage = 'url("' + F.sceneFile(id) + '")';
+      s.sceneBg = el.style.backgroundImage = 'url("' + sceneFile(id) + '")';
       alignPeek(s);
     };
-    img.src = F.sceneFile(id);
+    img.src = sceneFile(id);
     s.sceneId = id;
     alignPeek(s);
-    var lab = s.el.querySelector(".scene-label");
-    var many = s.scenes.length > 1;
-    lab.innerHTML = (many ? '<button data-d="-1" title="Previous scene">‹</button>' : "") + esc(sc.label) +
-      (many ? '<button data-d="1" title="Next scene">›</button>' : "");
-    lab.querySelectorAll("button").forEach(function (b) {
-      b.onclick = function () {
-        var k = (s.scenes.indexOf(s.sceneId) + (+b.getAttribute("data-d")) + s.scenes.length) % s.scenes.length;
-        setScene(s, s.scenes[k]);
-      };
-    });
+    var lab = s.el.querySelector(".scene-label .lab");
+    if (lab) lab.textContent = sc.label;
+  }
+  /* hiding the scene: no focus shift, and the scene caption is greyed and inert */
+  function showScene(s, on) {
+    var stage = s.el.querySelector(".stage"), b = stage.querySelector('[data-a="scene"]');
+    stage.classList.toggle("noscene", !on);
+    stage.classList.remove("focus-scene");
+    if (b) {
+      b.innerHTML = on ? ICON.eye : ICON.eyeOff;
+      b.title = on ? L.sceneHide : L.sceneShow; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String(on));
+    }
+    var lab = stage.querySelector(".scene-label");
+    if (lab) { lab.setAttribute("aria-disabled", String(!on)); lab.querySelectorAll("button").forEach(function (x) { x.disabled = !on; }); }
+    alignPeek(s);
   }
 
   /* ---------- prototype iframe ---------- */
   function load(s) {
     if (s.loaded) return;
     s.loaded = true;
-    var d = F.devices[s.device];
+    var d = DEVICES[s.device] || DEVICES.phone;
     var fr = h("iframe", { src: s.opts[s.k].src, title: s.name, loading: "lazy" });
     fr.style.width = d.w + "px"; fr.style.height = d.h + "px";
     var scr = s.el.querySelector(".screen"), ld = scr.querySelector(".loading");
@@ -251,15 +291,31 @@
   function setOption(s, k) {
     if (!s.opts[k]) return;
     s.k = k;
-    s.el.querySelectorAll(".variant").forEach(function (el, i) { el.classList.toggle("on", i === k); });
     setPeek(s, false);
     if (s.frame) s.frame.src = s.opts[k].src; else load(s);
+    if (current === s.n) syncVariants();
+  }
+  function stepVariant(d) {
+    if (current == null || current < 0) return;
+    var s = S[current]; if (s.opts.length < 2) return;
+    setOption(s, (s.k + d + s.opts.length) % s.opts.length);
+  }
+  /* the header's variant controls follow the scenario in view */
+  function syncVariants() {
+    var s = current > -1 ? S[current] : null, many = !!s && s.opts.length > 1;
+    vsel.innerHTML = s ? s.opts.map(function (o, k) {
+      return '<option value="' + k + '">' + esc(o.name) + (o.note ? " (" + esc(o.note) + ")" : "") + "</option>";
+    }).join("") : '<option value="">' + esc(L.variant) + "</option>";
+    if (s) vsel.value = String(s.k);
+    vsel.disabled = !many; $("#vprev").disabled = $("#vnext").disabled = !many;
+    var o = s && s.opts[s.k];
+    $("#vdot").className = "dot " + (!o ? "none" : o.ref ? "ref" : (o.dot || "grey"));
   }
 
   /* ---------- fit and full screen ---------- */
   function fit(s) {
     var stage = s.el.querySelector(".stage"), dev = s.el.querySelector(".device");
-    var base = F.devices[s.device], d = s.size || base, full = stage.classList.contains("full");  /* s.size: a smaller phone, shown at true relative size */
+    var base = DEVICES[s.device] || DEVICES.phone, d = s.size || base, full = stage.classList.contains("full");  /* s.size: a smaller phone, shown at true relative size */
     var scr = s.el.querySelector(".screen");
     var size = function (w, hgt) {
       scr.style.width = w; scr.style.height = hgt;
@@ -282,12 +338,13 @@
     alignPeek(s);
   }
 
-  /* ---------- focus shift: hover the scene to bring it into focus; hover the device to come back ---------- */
+  /* ---------- focus shift: hover the scene to bring it into focus; hover the device to come back.
+     Only while a scene is shown: with no scene there is nothing to look at. ---------- */
   function focusShift(s) {
     var stage = s.el.querySelector(".stage"), dev = s.el.querySelector(".device"), timer = null;
     var set = function (on, delay) {
       clearTimeout(timer);
-      timer = setTimeout(function () { stage.classList.toggle("focus-scene", on); }, delay);
+      timer = setTimeout(function () { stage.classList.toggle("focus-scene", on && !stage.classList.contains("noscene")); }, delay);
     };
     stage.addEventListener("mouseenter", function () { set(true, 350); });
     stage.addEventListener("mouseleave", function () { set(false, 0); });
@@ -312,6 +369,7 @@
   function alignPeek(s) {
     if (!s.peeking || !s.el) return;
     var peek = s.el.querySelector(".peek"), scene = s.el.querySelector(".scene"), scr = s.el.querySelector(".screen");
+    if (s.el.querySelector(".stage").classList.contains("noscene")) { peek.style.backgroundImage = ""; return; }
     var sr = scene.getBoundingClientRect(), cr = scr.getBoundingClientRect();
     var k = cr.width / scr.offsetWidth || 1;              // current on-screen scale of the device
     var W = sr.width, H = sr.height, ratio = 16 / 9, bw, bh;
@@ -326,7 +384,9 @@
     var stage = s.el.querySelector(".stage");
     var on = !stage.classList.contains("full");
     document.querySelectorAll(".stage.full").forEach(function (el) { el.classList.remove("full"); });
+    document.querySelectorAll('.controls [data-a="full"]').forEach(function (b) { b.innerHTML = ICON.expand; b.title = L.fullOpen; b.setAttribute("aria-label", L.fullOpen); });
     stage.classList.toggle("full", on);
+    if (on) { var b = stage.querySelector('[data-a="full"]'); b.innerHTML = ICON.collapse; b.title = L.fullClose; b.setAttribute("aria-label", L.fullClose); }
     document.body.classList.toggle("has-full", on);
     fullSec = on ? s : null;
     if (on) load(s);
@@ -334,20 +394,22 @@
   }
 
   /* ---------- navigation ---------- */
-  var current = -1; // -1 = index
+  var current = null; // -1 = index
   function go(id) {
     if (id === "index") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     var el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function step(d) {
-    var k = Math.max(-1, Math.min(S.length - 1, current + d));
+    var k = Math.max(-1, Math.min(S.length - 1, (current == null ? -1 : current) + d));
     go(k === -1 ? "index" : S[k].id);
   }
   function setCurrent(k) {
     if (k === current) return;
     current = k;
     sel.value = k === -1 ? "index" : S[k].id;
+    $("#prev").disabled = k === -1; $("#next").disabled = k === S.length - 1;
+    syncVariants();
     try { history.replaceState(null, "", k === -1 ? location.pathname : "#" + S[k].id); } catch (_) {}
   }
   function check() {
@@ -379,10 +441,7 @@
     if (e.key === "ArrowDown" || e.key === "PageDown") { if (inIndex && e.key === "ArrowDown") return; e.preventDefault(); step(1); }
     else if (e.key === "ArrowUp" || e.key === "PageUp") { if (current === -1) return; e.preventDefault(); step(-1); }
     else if (e.key === "Home") { e.preventDefault(); go("index"); }
-    else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && current > -1) {
-      var s = S[current]; if (s.opts.length < 2) return;
-      setOption(s, (s.k + (e.key === "ArrowRight" ? 1 : -1) + s.opts.length) % s.opts.length);
-    }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { stepVariant(e.key === "ArrowRight" ? 1 : -1); }
   });
 
   /* messages from prototypes: { type: "uxs:scene", scene: "<id>" } · { type: "uxs:peek", on: true|false } */
@@ -390,7 +449,7 @@
     var m = e.data || {};
     S.forEach(function (s) {
       if (!s.frame || s.frame.contentWindow !== e.source) return;
-      if (m.type === "uxs:scene" && F.scenes[m.scene]) setScene(s, m.scene);
+      if (m.type === "uxs:scene" && (F.scenes || {})[m.scene]) setScene(s, m.scene);
       if (m.type === "uxs:peek") setPeek(s, m.on);
     });
   });
