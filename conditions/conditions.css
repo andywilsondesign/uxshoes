@@ -91,6 +91,7 @@
 /* one hand free: the thumb, drawn by the viewer on the frame, in front of the device (same look as the kit's, in kit/proto-kit.css) */
 .device .frame { position: relative; }
 .cond-thumb.k-thumb { position: absolute; z-index: 7; width: 84px; box-sizing: border-box; pointer-events: none;
+  transform-origin: 50% calc(100% - 90px);   /* the pivot: fixed, 90px up from the base (the root runs on off the device) */
   border-radius: 42px 42px 34px 34px; background: #fff; border: 3px solid #141414; box-shadow: -4px 8px 18px rgba(0,0,0,.22);
   transition: height .12s ease-out, transform .12s ease-out, left .12s, top .12s; }
 .cond-thumb.k-thumb i { position: absolute; left: 17px; top: 8px; width: 44px; height: 54px; box-sizing: border-box; border-radius: 46% 46% 40% 40%;
