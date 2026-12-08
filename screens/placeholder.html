@@ -20,7 +20,7 @@
 </div>
 <script>
   var p = new URLSearchParams(location.search);
-  document.body.className = p.get("device") === "laptop" ? "web" : "phone";
+  document.body.className = p.get("kit") || (p.get("device") === "laptop" ? "web" : "phone");
   document.getElementById("t").textContent = p.get("title") || "Placeholder";
   document.getElementById("j").textContent = p.get("job") || "";
   document.getElementById("s").textContent = p.get("statement") || "";

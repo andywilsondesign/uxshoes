@@ -54,7 +54,7 @@
     '<path d="M6.8 9.4c3.4 1 7 1 10.4 0M12 10.2v4.2M12 14.4l-2.6 4.4M12 14.4l2.6 4.4"/></svg>';
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  var byId = {}; C.list.forEach(function (c) { byId[c.id] = c; });
+  var byId = {}; function index() { C.list.forEach(function (c) { byId[c.id] = c; }); }
 
   /* Sun glare that you work around. The hotspot drifts on its own. Where the pointer rests (where you are
      trying to look), the glare thins after a short delay, to a partial view, never fully clear, and the
@@ -117,8 +117,11 @@
 
   function attach(stage, opt) {
     opt = opt || {};
-    defs();
-    var device = opt.device || "phone";
+    defs(); index();
+    var device = opt.device || "phone", input = opt.input || "touch", hand = opt.hand !== false && input === "touch";
+    /* what this device is, for "suits": any, its input, handheld, and its own name */
+    var tags = ["any", input, device].concat(hand ? ["handheld"] : []);
+    var suited = function (c) { return !c.suits || c.suits.some(function (t) { return tags.indexOf(t) > -1; }); };
     var screen = stage.querySelector(opt.screen || ".screen");
     var frame = stage.querySelector(opt.frame || ".frame");
     var on = {};
@@ -135,13 +138,18 @@
     /* menu */
     var box = el("div", "cond"), panel = el("div", "cond-panel"), btn = el("button", "cond-btn", ICON + '<span class="n"></span>');
     btn.type = "button"; btn.title = "See it through someone else's situation"; btn.setAttribute("aria-label", "Conditions"); btn.setAttribute("aria-expanded", "false");
-    var ready = C.list.filter(function (c) { return c.status === "ready" && c.devices.indexOf(device) > -1; });
+    var ready = C.list.filter(function (c) { return c.status === "ready" && (!c.only || c.only.indexOf(device) > -1); });
+    var defaults = {}; (opt.defaults || []).forEach(function (id) { if (byId[id]) { defaults[id] = true; on[id] = true; } });
+    var more = 0;
     C.groups.forEach(function (g) {
       var items = ready.filter(function (c) { return c.group === g.id; });
       if (!items.length) return;
       var grp = el("div", "cond-group", "<h6>" + g.name + "</h6>"), chips = el("div", "cond-chips");
+      if (!items.some(function (c) { return suited(c) || defaults[c.id]; })) grp.classList.add("cond-more");
       items.forEach(function (c) {
-        var b = el("button", "cond-chip", c.name); b.type = "button"; b.title = c.need;
+        var b = el("button", "cond-chip", c.name); b.type = "button"; b.title = c.need + (defaults[c.id] ? " (On by default here.)" : "");
+        if (!suited(c) && !defaults[c.id]) { b.classList.add("cond-more"); more++; }
+        if (defaults[c.id]) b.classList.add("is-default");
         b.setAttribute("aria-pressed", "false"); b.setAttribute("data-c", c.id);
         b.addEventListener("click", function () {
           var to = !on[c.id];
@@ -154,6 +162,15 @@
       });
       grp.appendChild(chips); panel.appendChild(grp);
     });
+    if (more) {
+      var all = el("button", "cond-all", "Show all, including " + more + " for other devices"); all.type = "button";
+      all.setAttribute("aria-pressed", "false");
+      all.addEventListener("click", function () {
+        var o = !panel.classList.contains("show-all"); panel.classList.toggle("show-all", o); all.setAttribute("aria-pressed", String(o));
+        all.textContent = o ? "Show only what suits this device" : "Show all, including " + more + " for other devices";
+      });
+      panel.appendChild(all);
+    }
     var off = el("button", "cond-off", "Turn all off"); off.type = "button";
     off.addEventListener("click", function () { on = {}; apply(); cap.innerHTML = ""; });
     panel.appendChild(off);
@@ -218,7 +235,7 @@
     });
     function send() {
       var fr = iframe();
-      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "cond:set", on: Object.keys(on) }, "*");
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "cond:set", on: Object.keys(on), device: { name: device, input: input, hand: hand } }, "*");
     }
 
     function apply() {
@@ -240,6 +257,8 @@
       }
       if (on.interrupt && !callTimer && !callStage) scheduleCall(2500);
       if (!on.interrupt) { clearTimeout(callTimer); callTimer = null; callStage = 0; L.call.style.display = "none"; }
+      /* conditions added with CONDITIONS.add that bring their own viewer effect */
+      ready.forEach(function (c) { if (typeof c.viewer === "function") c.viewer(ctx, !!on[c.id]); });
 
       var ids = Object.keys(on);
       panel.querySelectorAll(".cond-chip").forEach(function (b) { b.setAttribute("aria-pressed", String(!!on[b.getAttribute("data-c")])); });
@@ -248,6 +267,12 @@
       send();
       if (opt.onChange) opt.onChange(ids);
     }
+    var ctx = { stage: stage, screen: screen, frame: frame, device: device, input: input, hand: hand,
+      layer: function (name) { var k = "x-" + name; if (!L[k]) { L[k] = el("div", "cond-layer cond-x-" + name); L[k].style.display = "block"; screen.appendChild(L[k]); } return L[k]; } };
+    /* start with the scenario's defaults, plus any in the page address: ?conditions=motion,glare */
+    var q = (location.search.match(/[?&]conditions=([^&]+)/) || [])[1];
+    if (q) decodeURIComponent(q).split(",").forEach(function (id) { if (byId[id] && ready.indexOf(byId[id]) > -1) on[id] = true; });
+    if (Object.keys(on).length) apply();
     return {
       set: function (ids) { on = {}; (ids || []).forEach(function (i) { on[i] = true; }); apply(); },
       get: function () { return Object.keys(on); },

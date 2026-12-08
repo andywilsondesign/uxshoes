@@ -27,7 +27,7 @@
 <div class="cap"><b id="lb"></b><span id="c"></span><span class="src" id="n"></span></div>
 <script>
   var p = new URLSearchParams(location.search);
-  document.body.className = p.get("device") === "laptop" ? "web" : "phone";
+  document.body.className = p.get("kit") || (p.get("device") === "laptop" ? "web" : "phone");
   var data = {}; try { data = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (_) {}
   var list = data.items || [];
   document.getElementById("lb").textContent = data.label || "Reference";

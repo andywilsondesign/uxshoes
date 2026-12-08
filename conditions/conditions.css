@@ -16,6 +16,12 @@
 .cond-chip { border: 1px solid #d8d6d0; background: #fff; color: #1f2328; border-radius: 999px; padding: 6px 11px; cursor: pointer; font: inherit; }
 .cond-chip[aria-pressed="true"] { background: #1f2328; color: #fff; border-color: #1f2328; }
 .cond-chip:focus-visible, .cond-btn:focus-visible { outline: 3px solid #2f5d8a; outline-offset: 2px; }
+.cond-more { display: none; }
+.cond-panel.show-all .cond-more { display: revert; }
+.cond-panel.show-all .cond-chip.cond-more { border-style: dashed; }
+.cond-chip.is-default::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-left: 6px; vertical-align: middle; opacity: .6; }
+.cond-all { align-self: flex-start; border: 0; background: none; color: #6b6f76; cursor: pointer; padding: 0; font: inherit; font-size: 12px; }
+.cond-all:hover { color: #1f2328; }
 .cond-off { align-self: flex-start; border: 0; background: none; color: #2f5d8a; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
 
 /* ---- caption: the design need ---- */

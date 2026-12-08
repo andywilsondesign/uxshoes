@@ -9,15 +9,35 @@ Part of UXShoes. Reusable on its own: nothing project-specific lives in this fol
 - An accessibility button sits bottom-right on the stage. It opens a stack of chips grouped as Vision, Colour, Surroundings, Hands and touch, and Device.
 - Several conditions can be on at once; Colour is one at a time. Hover a chip to read its design need.
 - **Turning a condition on shows a toast** (top-left, about 6 seconds) naming the design need, then it fades. The button's badge counts what's on.
-- Laptops only list what applies to them.
+- **Every condition works on every device.** Each device shows the ones that suit it first. "Show all" reveals the rest, dashed.
+- **Defaults per scenario:** a scenario's `conditions: ["motion"]` turns those on when it opens (marked with a dot). The URL can do the same: `?conditions=glare,rain`.
 
-| Group | Built (phone) | Laptop |
+| Group | Conditions | Suits |
 |---|---|---|
-| Vision | Blurred vision, Cataracts | Same |
-| Colour | Red-weak, Green-weak, Blue-weak, No colour | Same |
-| Surroundings | Sun glare, Rain on screen (drops, and stray presses), In a vehicle | Sun glare |
-| Hands and touch | Imprecise touch, Gloves on, One hand free (thumb reach) | — |
-| Device | Small phone, Slow phone, No signal, Large text, Interrupted | Slow, No signal, Large text |
+| Vision | Blurred vision, Cataracts | Any device |
+| Colour | Red-weak, Green-weak, Blue-weak, No colour | Any device |
+| Surroundings | Sun glare | Any device |
+| | Rain on screen (drops, and stray presses) | Touch devices |
+| | In a vehicle | Phone, tablet, watch |
+| Hands and touch | Imprecise touch, Gloves on | Touch devices |
+| | One hand free (thumb reach) | Handheld: phone, tablet |
+| Device | Slow device, No signal, Large text | Any device |
+| | Interrupted | Phone, tablet, watch |
+| | Small phone | Phone only |
+
+On a pointer device (laptop, desktop), rain draws drops but sends no stray presses, and there is no thumb.
+
+## Adding a condition
+
+```js
+CONDITIONS.add({ id: "fog", name: "Fogged screen", group: "Surroundings", suits: "any",
+  need: "Steam on the glass: key actions need contrast.",
+  viewer: function (ctx, on) { ctx.layer("fog").style.display = on ? "block" : "none"; } });
+```
+
+- `suits`: `"any"`, or a list of `"touch"`, `"pointer"`, `"handheld"` or device names. `only` hides it elsewhere entirely.
+- `viewer(ctx, on)` changes how the screen looks. `ctx.layer(name)` gives an overlay on the screen.
+- To change how taps behave, the prototype adds `UXSKIT.addCondition("fog", function (on, device) { … })`.
 
 **Two layers:**
 
@@ -28,7 +48,7 @@ Part of UXShoes. Reusable on its own: nothing project-specific lives in this fol
 
 The split exists because a page opened by double-click can't reach inside its iframe. The viewer can change how the screen looks, but only the prototype's own kit can change where a tap lands. Every prototype loads the kit, so each one gets touch effects without extra work.
 
-**For prototype authors:** send anything that would go to a server through `UXSKIT.save()`. It returns a promise. "No signal" makes it fail after a wait, and "Slow phone" makes it take seconds, so the design has to show what happens. `UXSKIT.online` and the `uxskit:conditions` event are there too.
+**For prototype authors:** send anything that would go to a server through `UXSKIT.save()`. It returns a promise. "No signal" makes it fail after a wait, and "Slow device" makes it take seconds, so the design has to show what happens. `UXSKIT.online` and the `uxskit:conditions` event are there too.
 
 ### How combinations behave
 
@@ -40,7 +60,7 @@ Effects are layered in the order light reaches the brain, so combinations behave
 
 So colour deficiency acts on what a cataract has already done. "No colour" removes a cataract's yellow tint, as it would, but its blur and lost contrast stay. Blurred vision and cataracts together combine into one stronger blur. Nothing cancels anything else out: the regression test checks this.
 
-Touch conditions combine the same way. Gloves take priority over imprecise touch, because a glove is the bigger blob. Slow phone delays wherever the tap lands, and rain's stray presses carry on underneath.
+Touch conditions combine the same way. Gloves take priority over imprecise touch, because a glove is the bigger blob. Slow device delays wherever the tap lands, and rain's stray presses carry on underneath.
 
 ## Sun glare: working around it
 
@@ -60,9 +80,9 @@ Glare is something you work around, not just put up with.
 python3 "Design/Solution Explorations/conditions/tests/run_tests.py"
 ```
 
-- **Kit and device** (`tests/kit.html`): 25 scripted checks on the test card (`../kit/demo-conditions.html`). They cover:
+- **Kit and device** (`tests/kit.html`): 27 scripted checks on the test card (`../kit/demo-conditions.html`). They cover:
   - tap accuracy: on the last run, a 26 px target was hit 75% of the time with imprecise touch and about 30% with gloves, while the big button was hit 99% or more;
-  - ignored and late taps, double taps, a failed save, 200% text, the small phone, stray presses, the call followed by an app restart, and thumb reach with regrip;
+  - ignored and late taps, double taps, a failed save, 200% text, the small phone, stray presses, the call followed by an app restart, and thumb reach with regrip, and a pointer device getting no stray presses or thumb;
   - kit conditions combined.
 - **Visual combinations** (`tests/combinations.html`): every visual condition alone and in every pair, with animations frozen. A pair fails if either condition keeps less than 25% of the change it makes on its own. Interactions that are meant to happen are listed in `EXPECTED`, with the reason and a floor they must stay above:
   - Cataract with no colour: the tint goes, the blur stays.
@@ -74,7 +94,7 @@ Run it after any change to the conditions, the kit or the viewer.
 Copy this folder and the kit's conditions code, then:
 
 1. Load `conditions.css`, `conditions.js` and `conditions-viewer.js`.
-2. Call `CONDITIONS_UI.attach(stageElement, { device: "phone", screen: ".screen", frame: ".frame", resize: fn })` for each stage.
+2. Call `CONDITIONS_UI.attach(stageElement, { device: "phone", input: "touch", hand: true, defaults: [], screen: ".screen", frame: ".frame", resize: fn })` for each stage. The viewer does this for you.
    - `screen` takes the optics filters and overlays.
    - `frame` takes the colour filter and the vehicle motion.
    - `resize(size or null)` redraws the screen for "Small phone".

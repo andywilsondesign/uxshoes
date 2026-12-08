@@ -43,7 +43,31 @@
   };
   for (var lk in (F.labels || {})) L[lk] = F.labels[lk];
   var P = F.project || {}, PEOPLE = F.people || {}, GROUPS = F.groups || [], REFS = F.references || {};
-  var DEVICES = F.devices || { phone: { w: 360, h: 760, label: "Phone" }, laptop: { w: 1280, h: 800, label: "Laptop" } };
+  /* UXShoes devices. A project can override any of these, or add its own, in UXS.devices (merged key by key).
+     w, h      native screen size in CSS px (the prototype is drawn at this size)
+     frame     which drawn frame to use (CSS class .device.<frame>): phone, tablet, watch, laptop, desktop
+     base      true draws a stand or keyboard base under the screen
+     input     "touch" or "pointer": decides which conditions are offered by default and how they behave
+     hand      true for devices held in the hand (one-handed reach, the phone sliding in the hand)
+     kit       the body class prototypes use for density: phone, tablet, watch or web
+     maxScale  largest zoom when fitting (handhelds are shown no bigger than life; the watch a little bigger)
+     fullBleed in full screen, the screen fills the window with no frame */
+  var DEVICE_DEFAULTS = {
+    phone:   { w: 360,  h: 760,  label: "Phone",   frame: "phone",   input: "touch",   hand: true,  kit: "phone",  maxScale: 1 },
+    tablet:  { w: 820,  h: 1180, label: "Tablet",  frame: "tablet",  input: "touch",   hand: true,  kit: "tablet", maxScale: 1 },
+    watch:   { w: 198,  h: 242,  label: "Watch",   frame: "watch",   input: "touch",   hand: false, kit: "watch",  maxScale: 1.8 },
+    laptop:  { w: 1280, h: 800,  label: "Laptop",  frame: "laptop",  input: "pointer", hand: false, kit: "web",    base: true, fullBleed: true },
+    desktop: { w: 1440, h: 900,  label: "Desktop", frame: "desktop", input: "pointer", hand: false, kit: "web",    base: true, fullBleed: true }
+  };
+  /* devices: the defaults above, with the project's entries merged over them key by key */
+  var DEVICES = {}, DEF = DEVICE_DEFAULTS;
+  Object.keys(DEF).concat(Object.keys(F.devices || {})).forEach(function (k) {
+    var d = {}, a = DEF[k] || {}, b = (F.devices || {})[k] || {}, x;
+    for (x in a) d[x] = a[x]; for (x in b) d[x] = b[x];
+    d.frame = d.frame || k; d.input = d.input || "touch"; d.kit = d.kit || (d.input === "pointer" ? "web" : "phone");
+    DEVICES[k] = d;
+  });
+  var dev = function (s) { return DEVICES[s.device] || DEVICES.phone; };
   var sceneFile = F.sceneFile || function (id) { return "scenes/" + id + ".jpg"; };
   var byId = {}; S.forEach(function (s, i) { s.n = i; byId[s.id] = s; s.people = s.people || []; s.scenes = s.scenes || []; s.device = s.device || "phone"; });
 
@@ -64,7 +88,7 @@
   /* ---------- the screens a scenario can show ---------- */
   var status = function (v) { return F.status ? F.status(v) || "grey" : (v && v.status) || "grey"; };
   function placeholder(s) {
-    return ENGINE + "screens/placeholder.html?device=" + s.device + "&title=" + encodeURIComponent(s.name) +
+    return ENGINE + "screens/placeholder.html?device=" + s.device + "&kit=" + dev(s).kit + "&title=" + encodeURIComponent(s.name) +
       "&statement=" + encodeURIComponent(s.summary || "");
   }
   function options(s) {
@@ -72,7 +96,7 @@
     if (REFS[s.id]) {
       if (!o.length) o.push({ name: L.newDesign, note: L.notStarted, src: placeholder(s), dot: "grey" });
       var items = REFS[s.id].map(function (it) { return { img: abs((F.referenceBase || "") + it.img), cap: it.cap, masks: it.masks || [] }; });
-      o.push({ name: L.reference, ref: true, src: ENGINE + "screens/reference.html?device=" + s.device + "#" +
+      o.push({ name: L.reference, ref: true, src: ENGINE + "screens/reference.html?device=" + s.device + "&kit=" + dev(s).kit + "#" +
         encodeURIComponent(JSON.stringify({ label: L.reference, note: L.referenceNote, items: items })) });
     }
     if (!o.length) o.push({ name: L.newDesign, note: L.notStarted, src: placeholder(s), dot: "grey" });
@@ -99,6 +123,9 @@
   var idx = $("#index") || document.body.insertBefore(h("div", { class: "index", id: "index" }), head.nextSibling);
   var main = $("#sections") || document.body.insertBefore(h("main", { id: "sections" }), idx.nextSibling);
   if (P.title) document.title = P.title + (P.subtitle ? " · " + P.subtitle : "");
+  /* a quiet credit, bottom left. UXS.credit = false removes it (MIT allows that), but we'd love you to keep it. */
+  if (F.credit !== false) document.body.appendChild(h("a", { class: "uxs-credit", href: "https://andywilsondesign.com", target: "_blank", rel: "noopener" },
+    'Made with UXShoes <span>by Andy Wilson Design</span>'));
 
   var sel = $("#jump"), vsel = $("#variant");
   sel.appendChild(h("option", { value: "index" }, esc(L.allScenarios)));
@@ -195,7 +222,7 @@
 
   /* ---------- sections ---------- */
   S.forEach(function (s) {
-    var opts = options(s), d = DEVICES[s.device] || DEVICES.phone;
+    var opts = options(s), d = dev(s);
     var sec = h("section", { class: "sec", id: s.id });
     var many = s.scenes.length > 1;
     sec.innerHTML =
@@ -209,16 +236,16 @@
           (s.scenes.length ? '<button class="ib" data-a="scene" title="' + esc(L.sceneHide) + '" aria-label="' + esc(L.sceneHide) + '" aria-pressed="true">' + ICON.eye + "</button>" : "") +
           '<button class="ib" data-a="full" title="' + esc(L.fullOpen) + '" aria-label="' + esc(L.fullOpen) + '">' + ICON.expand + "</button>" +
         "</div>" +
-        '<div class="device ' + s.device + '"><div class="frame"><div class="screen" style="width:' + d.w + "px;height:" + d.h + 'px"><div class="peek"></div><div class="loading">Loading…</div></div></div>' +
-          (s.device === "laptop" ? '<div class="base"></div>' : "") + "</div>" +
+        '<div class="device ' + esc(d.frame) + '"><div class="frame"><div class="screen" style="width:' + d.w + "px;height:" + d.h + 'px"><div class="peek"></div><div class="loading">Loading…</div></div></div>' +
+          (d.base ? '<div class="base"></div>' : "") + "</div>" +
         (s.scenes.length ? '<div class="scene-label">' + (many ? '<button data-d="-1" title="' + esc(L.prevScene) + '" aria-label="' + esc(L.prevScene) + '">‹</button>' : "") +
           '<span class="lab"></span>' + (many ? '<button data-d="1" title="' + esc(L.nextScene) + '" aria-label="' + esc(L.nextScene) + '">›</button>' : "") + "</div>" : "") +
       "</div>";
     main.appendChild(sec);
     s.el = sec; s.zoom = 1; s.opts = opts; s.k = 0;
     if (s.scenes.length) setScene(s, s.scenes[0]);
-    if (window.CONDITIONS_UI) s.cond = CONDITIONS_UI.attach(sec.querySelector(".stage"), { device: s.device, screen: ".screen", frame: ".frame",
-      resize: function (size) { s.size = size; fit(s); } });
+    if (window.CONDITIONS_UI) s.cond = CONDITIONS_UI.attach(sec.querySelector(".stage"), { device: s.device, input: d.input, hand: !!d.hand,
+      screen: ".screen", frame: ".frame", defaults: s.conditions || [], resize: function (size) { s.size = size; fit(s); } });
     focusShift(s);
     sec.querySelectorAll(".person").forEach(function (b) {
       b.addEventListener("click", function () { filterBy(b.getAttribute("data-person")); go("index"); });
@@ -280,7 +307,7 @@
   function load(s) {
     if (s.loaded) return;
     s.loaded = true;
-    var d = DEVICES[s.device] || DEVICES.phone;
+    var d = dev(s);
     var fr = h("iframe", { src: s.opts[s.k].src, title: s.name, loading: "lazy" });
     fr.style.width = d.w + "px"; fr.style.height = d.h + "px";
     var scr = s.el.querySelector(".screen"), ld = scr.querySelector(".loading");
@@ -314,26 +341,28 @@
 
   /* ---------- fit and full screen ---------- */
   function fit(s) {
-    var stage = s.el.querySelector(".stage"), dev = s.el.querySelector(".device");
-    var base = DEVICES[s.device] || DEVICES.phone, d = s.size || base, full = stage.classList.contains("full");  /* s.size: a smaller phone, shown at true relative size */
+    var stage = s.el.querySelector(".stage"), devEl = s.el.querySelector(".device");
+    var base = dev(s), d = s.size || base, full = stage.classList.contains("full");  /* s.size: a smaller phone, shown at true relative size */
     var scr = s.el.querySelector(".screen");
     var size = function (w, hgt) {
       scr.style.width = w; scr.style.height = hgt;
       if (s.frame) { s.frame.style.width = w; s.frame.style.height = hgt; }
     };
-    if (full && s.device === "laptop") {
-      dev.style.transform = "none"; dev.style.left = dev.style.top = "0";
+    if (full && base.fullBleed) {
+      devEl.style.transform = "none"; devEl.style.left = devEl.style.top = "0";
       size("100vw", "100vh");
       alignPeek(s);
       return;
     }
-    dev.style.left = dev.style.top = "50%";
+    devEl.style.left = devEl.style.top = "50%";
     size(d.w + "px", d.h + "px");
-    var ow = base.w + (s.device === "phone" ? 28 : 36 + 140), oh = base.h + (s.device === "phone" ? 28 : 40 + 26);
+    /* the frame's own size around the screen, measured, so any frame style fits */
+    var bEl = devEl.querySelector(".base"), outerW = Math.max(devEl.offsetWidth, bEl ? bEl.offsetWidth : 0);
+    var ow = base.w + (outerW - scr.offsetWidth), oh = base.h + (devEl.offsetHeight - scr.offsetHeight);
     var pad = full ? 30 : 110;
     var k = Math.min((stage.clientWidth - pad) / ow, (stage.clientHeight - pad) / oh);
-    if (s.device === "phone" && !full) k = Math.min(k, 1);
-    dev.style.transform = "translate(-50%, -50%) scale(" + (k * s.zoom).toFixed(3) + ")";
+    if (base.maxScale && !full) k = Math.min(k, base.maxScale);
+    devEl.style.transform = "translate(-50%, -50%) scale(" + (k * s.zoom).toFixed(3) + ")";
     s.scale = k * s.zoom;
     alignPeek(s);
   }
@@ -341,17 +370,17 @@
   /* ---------- focus shift: hover the scene to bring it into focus; hover the device to come back.
      Only while a scene is shown: with no scene there is nothing to look at. ---------- */
   function focusShift(s) {
-    var stage = s.el.querySelector(".stage"), dev = s.el.querySelector(".device"), timer = null;
+    var stage = s.el.querySelector(".stage"), devEl = s.el.querySelector(".device"), timer = null;
     var set = function (on, delay) {
       clearTimeout(timer);
       timer = setTimeout(function () { stage.classList.toggle("focus-scene", on && !stage.classList.contains("noscene")); }, delay);
     };
     stage.addEventListener("mouseenter", function () { set(true, 350); });
     stage.addEventListener("mouseleave", function () { set(false, 0); });
-    dev.addEventListener("mouseenter", function () { set(false, 0); });
-    dev.addEventListener("mouseleave", function (e) {
+    devEl.addEventListener("mouseenter", function () { set(false, 0); });
+    devEl.addEventListener("mouseleave", function (e) {
       var to = e.relatedTarget;
-      if (to && !dev.contains(to) && stage.contains(to)) set(true, 350);
+      if (to && !devEl.contains(to) && stage.contains(to)) set(true, 350);
     });
     stage.querySelectorAll(".controls, .scene-label, .cond").forEach(function (el) {
       el.addEventListener("mouseenter", function () { set(stage.classList.contains("focus-scene"), 0); });

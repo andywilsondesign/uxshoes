@@ -69,10 +69,10 @@
     api.set(["slow"]); await wait(50);
     var late = 0, fl = function () { late++; }; small.addEventListener("click", fl);
     tap(small); var at0 = late; await wait(2000); var at2 = late; small.removeEventListener("click", fl);
-    check("Slow phone: tap answers late, not at once", at0 === 0 && at2 === 1, "after 0 s: " + at0 + ", after 2 s: " + at2);
+    check("Slow device: tap answers late, not at once", at0 === 0 && at2 === 1, "after 0 s: " + at0 + ", after 2 s: " + at2);
     var twice = 0, ft = function () { twice++; }; save.addEventListener("click", ft);
     tap(save); tap(save); await wait(2000); save.removeEventListener("click", ft);
-    check("Slow phone: tapping twice runs twice (shows the need for protection)", twice === 2);
+    check("Slow device: tapping twice runs twice (shows the need for protection)", twice === 2);
 
     /* no signal */
     api.set(["nosignal"]); await wait(50);
@@ -138,8 +138,16 @@
     var sv2 = D.getElementById("save"), got2 = 0, fg = function () { got2++; }; sv2.addEventListener("click", fg);
     for (var i = 0; i < 40; i++) tap(sv2);
     await wait(2000); sv2.removeEventListener("click", fg);
-    check("Combined: gloves and slow phone together still deliver some taps, late", got2 > 10 && got2 < 40, got2 + " of 40 arrived");
+    check("Combined: gloves and slow device together still deliver some taps, late", got2 > 10 && got2 < 40, got2 + " of 40 arrived");
     api.set([]);
+
+    /* devices: a pointer device (laptop) gets no stray rain taps and no thumb */
+    D = doc(); var stray = 0, fs = function (e) { if (e.__kit) stray++; }; D.addEventListener("click", fs, true);
+    fr.contentWindow.postMessage({ type: "cond:set", on: ["rain", "onehand"], device: { name: "laptop", input: "pointer", hand: false } }, "*");
+    await wait(2500); D.removeEventListener("click", fs, true);
+    check("Pointer device: rain sends no stray taps", stray === 0, stray + " stray");
+    check("Pointer device: no thumb for one hand", !D.querySelector(".k-thumb"));
+    fr.contentWindow.postMessage({ type: "cond:set", on: [], device: { name: "phone", input: "touch", hand: true } }, "*"); await wait(100);
 
     document.body.setAttribute("data-results", JSON.stringify(R));
   }

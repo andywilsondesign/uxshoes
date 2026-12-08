@@ -29,13 +29,13 @@
     if (m.type === "uxs:markup") {
       document.querySelectorAll("[data-decision]").forEach(function (el) { el.classList.toggle("k-markup", !!m.on); });
     }
-    if (m.type === "cond:set") setConditions(m.on || []);
+    if (m.type === "cond:set") setConditions(m.on || [], m.device || {});
   });
 
   /* ---------- Conditions (see ../conditions/README.md) ----------
      The viewer sends the active set; the kit changes how taps land, how fast the phone answers,
      the text size and whether saving works. Prototypes need do nothing, except route saves through
-     UXSKIT.save() so "No signal" and "Slow phone" can act on them. */
+     UXSKIT.save() so "No signal" and "Slow device" can act on them. */
   var cond = {}, strayTimer = null, bigDone = false;
   var TOUCH = { fat: { sd: 9, r: 24, miss: 0 }, gloves: { sd: 14, r: 36, miss: .35 } };
   function rnd() { return Math.random(); }
@@ -56,7 +56,7 @@
   /* stop the pointer focusing the wrong field before the click is redirected */
   document.addEventListener("pointerdown", function (e) {
     if (e.button !== 0) return;
-    var tm = touchMode(), oh = cond.onehand ? reach(e.clientX, e.clientY) : null;
+    var tm = touchMode(), oh = cond.onehand && device.hand !== false ? reach(e.clientX, e.clientY) : null;
     if (!tm && !(oh && oh.zone !== "easy")) return;
     e.preventDefault();
     if (tm) mark("k-blob", e.clientX, e.clientY, tm.r);
@@ -64,7 +64,7 @@
   document.addEventListener("click", function (e) {
     if (e.__kit) return;
     var tm = touchMode(), slow = cond.slow, byPointer = e.detail > 0;
-    var oh = cond.onehand && byPointer ? reach(e.clientX, e.clientY) : null;
+    var oh = cond.onehand && device.hand !== false && byPointer ? reach(e.clientX, e.clientY) : null;
     if (!tm && !slow && !(oh && oh.zone !== "easy")) return;
     e.preventDefault(); e.stopImmediatePropagation();
     var x = e.clientX, y = e.clientY, t = e.target;
@@ -148,15 +148,21 @@
     }
   }
 
-  function setConditions(ids) {
+  /* device: { name, input: "touch" | "pointer", hand }. Effects adapt: no stray rain taps without a touchscreen,
+     no thumb on a device that isn't held in the hand. */
+  var device = { input: "touch", hand: true }, extra = {};
+  UXSKIT.addCondition = function (id, fn) { extra[id] = fn; fn(!!cond[id], device); };
+  function setConditions(ids, dev) {
+    if (dev && dev.input) device = dev;
     cond = {}; ids.forEach(function (i) { cond[i] = true; });
     var h = document.documentElement;
     ["fat", "gloves", "slow", "nosignal", "bigtext", "rain", "onehand"].forEach(function (k) { h.classList.toggle("k-c-" + k, !!cond[k]); });
     UXSKIT.online = !cond.nosignal;
     clearTimeout(strayTimer); strayTimer = null;
-    if (cond.rain) strayTimer = setTimeout(stray, 3000 + rnd() * 3000);
+    if (cond.rain && device.input === "touch") strayTimer = setTimeout(stray, 3000 + rnd() * 3000);
     if (document.body) bigText(!!cond.bigtext);
-    oneHand(!!cond.onehand);
+    oneHand(!!cond.onehand && device.hand !== false);
+    Object.keys(extra).forEach(function (k) { extra[k](!!cond[k], device); });
     document.dispatchEvent(new CustomEvent("uxskit:conditions", { detail: ids.slice() }));
   }
 
