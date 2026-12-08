@@ -7,6 +7,20 @@ description: Set up a new UXShoes project from five short questions: builds thre
 
 Turn a five-minute conversation into a working project: three scenarios, each with a placeholder screen, a tinted scene and sensible conditions on by default. Suggest; don't prescribe. Every answer can be "skip".
 
+## 0. First, ask which they'd like
+
+The repo has two parts that ship together but are separate: **the template** (`viewer/`, `kit/`, `conditions/`, `screens/`: the engine every project uses) and **the example** (`example/`: one made-up project built on it, to show what it can do). The example is a demonstration, never a starting point to impose.
+
+Ask one question:
+
+> Would you like to **try the example first** (a short tour of what UXShoes does), or **go straight to your own project** with your own research and designs?
+
+- **Try the example:** open `example/index.html` and give a three-line tour: pick a step from the header; hover the scene; press the accessibility button, bottom right, and try rain, glare or One hand free. Say that the example is made up and that their project will be its own folder, leaving `example/` untouched. Then ask whether to start their own project now (go to §1) or stop there.
+- **Own project:** go to §1. Don't open or describe the example unless they ask.
+- **They already have a prototype or research to bring in:** go to §1 and use what they gave in place of the placeholder screens (`skills/add-variant`, step 3).
+
+Either way, never edit `example/` for their project, and never copy the example's scenarios, people or wording into it.
+
 ## 1. Ask, one question at a time
 
 1. **What are you designing, and on which device or devices?** (phone, tablet, watch, laptop, desktop)
@@ -20,7 +34,7 @@ If they say "skip", choose a sensible default and remember to say so at the end.
 ## 2. Make the project folder
 
 - Pick a short folder name from the answers (lower case, hyphens), e.g. `bike-hire/`, at the repo root beside `example/`.
-- Copy `example/index.html` into it and change its `<title>` and `claude:search` description. Keep the `../viewer/`, `../conditions/` paths.
+- Copy only `example/index.html` into it (the page that loads the engine) and change its `<title>` and `claude:search` description. Keep the `../viewer/`, `../conditions/` paths.
 - Create `content.js`, `screens/` and `scenes/` (copy `example/scenes/README.md` and rewrite its table and prompt for the new scenes).
 
 ## 3. Build three scenarios

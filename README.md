@@ -12,12 +12,10 @@ Paste this into Claude Code, Codex or Cursor:
 
 ```text
 Clone https://github.com/andywilsondesign/uxshoes and read its AGENTS.md.
-Open example/index.html so I can see what it does.
-Then run the "start" skill (skills/start/SKILL.md) to set up my own project:
-ask me its five short questions, one at a time, and build three scenarios from my answers.
+Then run the "start" skill (skills/start/SKILL.md).
 ```
 
-The agent asks five short questions:
+First it asks whether you'd like a quick tour of the example or to go straight to your own project. The example is a made-up demonstration; your project gets its own folder and the example stays as it is. For your own project, the agent asks five short questions:
 - what you're designing;
 - who it's for;
 - where they are;

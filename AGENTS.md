@@ -25,6 +25,7 @@ uxshoes/
 ## 2. Template versus content
 
 - **Template:** `viewer/`, `kit/`, `conditions/`, `screens/`. It never names a project, a person or a place. Change it only when a project needs something every project could use. Then run the tests (§5).
+- **The example** (`example/`) is a made-up demonstration built on the template. It ships with the repo but is not a starting point to impose: don't edit it for someone's project, and don't carry its scenarios or wording into theirs.
 - **Content:** a project folder (like `example/`) holding `index.html`, `content.js`, `screens/` and `scenes/`. All the words, people, scenarios and designs live here.
 - **A new project** is a copy of `example/` beside it at the repo root (e.g. `my-project/`), so its `../viewer/` paths keep working. For a project kept elsewhere, run `python3 tools/sync.py <folder>`. It copies the engine into `<folder>/uxshoes/`; change the paths in its index.html to `uxshoes/viewer/…` and so on. Never edit a synced copy: change the template and sync again.
 
