@@ -35,6 +35,16 @@ def load_terms(paths):
     return terms
 
 
+IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+
+
+def image_text(data):
+    """The readable text inside an image: metadata (EXIF, XMP, PNG text chunks, comments) is stored as
+    long runs of printable characters. Short runs are compressed pixels, where letters turn up by chance
+    (a JPEG once "contained" a three-letter private term), so only runs of 8 or more are scanned."""
+    return "\n".join(m.decode("ascii") for m in re.findall(rb"[\x20-\x7e]{8,}", data))
+
+
 def scan_text(where, text, term_re, hits):
     for name, rx in PATTERNS:
         for m in rx.finditer(text):
@@ -68,7 +78,7 @@ def main():
             rel = os.path.relpath(full, ROOT)
             scan_text(rel + " (file name)", rel, term_re, hits)
             data = open(full, "rb").read()
-            scan_text(rel, data.decode("utf-8", "replace") if not rel.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")) else data.decode("latin-1"), term_re, hits)
+            scan_text(rel, image_text(data) if rel.lower().endswith(IMAGE_EXT) else data.decode("utf-8", "replace"), term_re, hits)
 
     if "--no-history" not in argv and os.path.isdir(os.path.join(ROOT, ".git")):
         log = subprocess.run(["git", "-C", ROOT, "log", "--all", "-p", "--format=%n--- commit %h%n%B"],
