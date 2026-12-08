@@ -19,7 +19,7 @@ A variant is one design for a scenario. Several variants of the same moment can 
    - Copy it into `screens/<scenario>-<short-name>.html`. Leave their original untouched.
    - Add the kit's two lines at the **top** of its `<head>`, before its own styles, so its own styles win. Set the body class.
    - If it was designed for landscape, add `<script>if (UXSKIT.alone) UXSKIT.orientation("landscape")</script>` after the kit, so it also opens sideways on its own (in the viewer, the variant's `orientation` does it).
-   - **Saves:** route the action that would reach a server (pay, send, save) through `UXSKIT.save()`, so No signal and Slow device act on it, and show a short waiting and failure message. Change nothing else, and tell them exactly what you changed.
+   - **Saves:** route the action that would reach a server (pay, send, save) through `UXSKIT.save()`, so Slow device acts on it, and show a short waiting message. Change nothing else, and tell them exactly what you changed.
    - Anything with real people's data in it: replace it with made-up data and say so.
    - A prototype on the web can be a `src` address, but kit conditions won't reach it.
 4. **Check:** `python3 tools/check.py <project>`; open the page on its own and in the viewer; try two conditions on it.

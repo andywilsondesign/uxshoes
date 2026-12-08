@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Conditions: kit and device tests</title>
-<!-- Functional tests for the touch, device and interruption conditions. Loads the kit test card
+<!-- Functional tests for the touch and device conditions. Loads the kit test card
      (../../kit/demo-conditions.html) in a phone stage, runs scripted taps and timers, and records
      pass or fail in data-results. Run by run_tests.py (needs --allow-file-access-from-files). -->
 <link rel="stylesheet" href="../conditions.css">
@@ -66,21 +66,21 @@
     check("Gloves: small targets worse than imprecise touch", hgs.hit < hs.hit, "26 px target hit " + Math.round(hgs.hit * 100) + "%");
 
     /* slow phone */
-    api.set(["slow"]); await wait(50);
+    api.set(["slow"]); await wait(50); var W0 = fr.contentWindow;
     var late = 0, fl = function () { late++; }; small.addEventListener("click", fl);
     tap(small); var at0 = late; await wait(2000); var at2 = late; small.removeEventListener("click", fl);
     check("Slow device: tap answers late, not at once", at0 === 0 && at2 === 1, "after 0 s: " + at0 + ", after 2 s: " + at2);
     var twice = 0, ft = function () { twice++; }; save.addEventListener("click", ft);
     tap(save); tap(save); await wait(2000); save.removeEventListener("click", ft);
     check("Slow device: tapping twice runs twice (shows the need for protection)", twice === 2);
-
-    /* no signal */
-    api.set(["nosignal"]); await wait(50);
-    var pill = screen.querySelector(".cond-signal");
-    check("No signal: indicator shown", pill.style.display === "block");
-    check("No signal: kit reports offline", fr.contentWindow.UXSKIT.online === false);
-    D.getElementById("sv").textContent = ""; save.click(); await wait(6500);
-    check("No signal: save fails after a wait", /Not saved/.test(D.getElementById("sv").textContent), D.getElementById("sv").textContent);
+    var fld = D.createElement("input"); D.body.appendChild(fld); fld.focus();
+    fld.dispatchEvent(new W0.InputEvent("beforeinput", { inputType: "insertText", data: "a", bubbles: true, cancelable: true }));
+    var typed0 = fld.value; await wait(1500); var typed1 = fld.value; D.body.removeChild(fld);
+    check("Slow device: typing arrives late", typed0 === "" && typed1 === "a", "'" + typed0 + "' then '" + typed1 + "'");
+    var cv = D.createElement("canvas"), drawn = 0; D.body.appendChild(cv); cv.addEventListener("pointermove", function () { drawn++; });
+    var P = function (type, x) { cv.dispatchEvent(new W0.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 5, buttons: type === "pointerup" ? 0 : 1 })); };
+    P("pointerdown", 2); P("pointermove", 6); P("pointermove", 9); var d0 = drawn; P("pointerup", 9); await wait(1500); var d1 = drawn; D.body.removeChild(cv);
+    check("Slow device: drawing follows the finger late", d0 === 0 && d1 === 2, "after 0 s: " + d0 + ", after 1.5 s: " + d1);
 
     /* large text */
     var p = D.querySelector(".k-body p"), before = parseFloat(fr.contentWindow.getComputedStyle(p).fontSize);
@@ -102,14 +102,6 @@
     check("Rain: something gets pressed by itself", !/nothing yet/.test(log.textContent), log.textContent);
     api.set([]); await wait(50);
 
-    /* interrupted: call, answer, app restarts */
-    var loads0 = loads; api.set(["interrupt"]); await wait(3000);
-    var call = screen.querySelector(".cond-call");
-    check("Interrupted: a call takes the screen", call.style.display === "block");
-    call.querySelector('[data-a="yes"]').click(); await wait(5500);
-    check("Interrupted: after the call the app restarts", loads > loads0 && call.style.display === "none", "page loads: " + loads0 + " → " + loads);
-    api.set([]); await wait(900);
-
     /* one hand free: thumb follows the pointer; far corner needs a regrip */
     D = doc(); api.set(["onehand"]); await wait(100);
     var th = D.querySelector(".k-thumb");
@@ -117,12 +109,12 @@
     var vt = stage.querySelector(".cond-thumb"), rainZ = 3;
     check("One hand: the viewer draws the thumb above the screen's overlays", !!vt && +getComputedStyle(vt).zIndex > rainZ, vt ? "z-index " + getComputedStyle(vt).zIndex : "none");
     var W = fr.contentWindow, mv = function (x, y) { D.dispatchEvent(new W.PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y })); };
-    mv(300, 600); var t1 = th.style.transform; mv(40, 100); var t2 = th.style.transform;
+    mv(300, 600); await wait(40); var t1 = th.style.transform; mv(40, 100); await wait(40); var t2 = th.style.transform;
     check("One hand: the thumb follows the pointer", t1 !== t2, t1 + " → " + t2);
     /* the base stays put: sample the pivot while the thumb animates between far-apart points */
     if (vt) {
       var mk = document.createElement("b"); mk.style.cssText = "position:absolute;left:50%;width:0;height:0"; vt.appendChild(mk);
-      var piv = function () { mk.style.top = getComputedStyle(vt).transformOrigin.split(" ")[1]; var q = mk.getBoundingClientRect(); return [q.left, q.top]; };
+      var piv = function () { mk.style.top = "calc(" + getComputedStyle(vt).transformOrigin.split(" ")[1] + " - " + getComputedStyle(vt).borderTopWidth + ")";   /* a child sits inside the border */ var q = mk.getBoundingClientRect(); return [q.left, q.top]; };
       var p0 = piv(), drift = 0, seq = [[300, 700], [40, 100], [200, 740], [60, 300], [20, 40]];
       for (var si = 0; si < seq.length; si++) { mv(seq[si][0], seq[si][1]); for (var sk = 0; sk < 5; sk++) { await wait(25); var pq = piv(); drift = Math.max(drift, Math.hypot(pq[0] - p0[0], pq[1] - p0[1])); } }
       vt.removeChild(mk);
@@ -142,10 +134,10 @@
     check("One hand: the thumb goes when turned off", !D.querySelector(".k-thumb") && !stage.querySelector(".cond-thumb"));
 
     /* combinations: kit conditions together all stay switched on */
-    D = doc(); api.set(["gloves", "slow", "nosignal", "bigtext", "rain", "onehand"]); await wait(100);
+    D = doc(); api.set(["gloves", "slow", "bigtext", "rain", "onehand"]); await wait(100);
     var h = D.documentElement.className;
-    check("Combined: gloves, slow, no signal, large text, rain and one hand all active together",
-      ["gloves", "slow", "nosignal", "bigtext", "rain", "onehand"].every(function (k) { return h.indexOf("k-c-" + k) > -1; }), h);
+    check("Combined: gloves, slow, large text, rain and one hand all active together",
+      ["gloves", "slow", "bigtext", "rain", "onehand"].every(function (k) { return h.indexOf("k-c-" + k) > -1; }), h);
     var sv2 = D.getElementById("save"), got2 = 0, fg = function () { got2++; }; sv2.addEventListener("click", fg);
     for (var i = 0; i < 40; i++) tap(sv2);
     await wait(2000); sv2.removeEventListener("click", fg);

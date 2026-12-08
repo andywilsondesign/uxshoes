@@ -34,7 +34,7 @@ Then it builds three scenarios with sensible conditions already on. You can answ
 
 | | |
 |---|---|
-| ![Ordering on a desktop at home](docs/images/order.jpg) **Devices:** phone, tablet, watch, laptop, desktop. Phones and tablets turn sideways when a design needs it. | ![A phone in the rain, one thumb reaching](docs/images/directions.jpg) **Conditions:** rain, glare, on the move, one hand, gloves, no signal, colour and sight loss. Some start switched on. |
+| ![Ordering on a desktop at home](docs/images/order.jpg) **Devices:** phone, tablet, watch, laptop, desktop. Phones and tablets turn sideways when a design needs it. | ![A phone in the rain, one thumb reaching](docs/images/directions.jpg) **Conditions:** rain, glare, on the move, one hand, gloves, a slow device, colour and sight loss. Some start switched on. |
 | ![A watch on a bike in low sun](docs/images/ride.jpg) **Scenes:** a photo of the place, blurred behind the device. Hover over it to bring it into focus. | ![A tablet at a busy counter with the name hidden](docs/images/private.jpg) **Variants:** compare designs for the same moment with ← and →. A side panel holds the context. |
 
 ## Make it yours

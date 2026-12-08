@@ -169,13 +169,21 @@
      middle of the screen. Approximations only, after the National Eye Institute's descriptions:
        macular degeneration: a blurred, greyed patch where you look; the sides stay clearer
        glaucoma: the edges fade and darken; a clearer tunnel where you look
-       diabetic retinopathy: dark patchy spots and floaters that move with the eye, over a slight blur
+       diabetic retinopathy (an advanced case, after NEI, NHS and Mayo Clinic): blood in the eye's jelly shows as near-opaque
+         dark patches that hide what's behind them, cobweb-like floaters, and a faint reddish haze, all moving with the eye
      Kept cheap: three layers, moved only when the eye moves, eased over a few frames, then idle. */
   function eyeEngine(stage, screen, L) {
     var on = {}, eye = null, want = null, raf = 0;
     var spots = (function () {           /* fixed pattern relative to the eye, so it travels with it */
-      var s = 11, rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }, o = [];
-      for (var i = 0; i < 9; i++) o.push({ dx: (rnd() - .5) * 1.2, dy: (rnd() - .5) * 1.4, r: .03 + rnd() * .07, a: .35 + rnd() * .35 });
+      var s = 11, rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }, o = [], i, k;
+      /* patches: each an irregular clump of overlapping blots, dark and nearly opaque at the core */
+      for (i = 0; i < 7; i++) {
+        var cx = (rnd() - .5) * 1.1, cy = (rnd() - .5) * 1.5, big = i < 2 ? 1.8 : 1;
+        for (k = 0; k < 3; k++) o.push({ kind: "blot", dx: cx + (rnd() - .5) * .08 * big, dy: cy + (rnd() - .5) * .08 * big,
+          rx: (.035 + rnd() * .05) * big, ry: (.03 + rnd() * .045) * big, a: .82 + rnd() * .14 });
+      }
+      /* floaters: thin cobweb streaks */
+      for (i = 0; i < 6; i++) o.push({ kind: "web", dx: (rnd() - .5) * 1.2, dy: (rnd() - .5) * 1.5, rx: .09 + rnd() * .12, ry: .006 + rnd() * .008, a: .55 + rnd() * .2 });
       return o;
     })();
     function local(cx, cy) {
@@ -198,9 +206,12 @@
       }
       if (on.retino) {
         L.retino.style.background = spots.map(function (p) {
-          var r = Math.max(6, p.r * W);
-          return "radial-gradient(circle " + r.toFixed(0) + "px at " + (eye.x + p.dx * W).toFixed(0) + "px " + (eye.y + p.dy * W).toFixed(0) + "px, rgba(40,28,20," + p.a.toFixed(2) + ") 30%, rgba(40,28,20,0) 100%)";
-        }).join(",");
+          var H = screen.offsetHeight, S = Math.min(W, H);   /* spread over the screen's own shape; size by its short side */
+          var rx = Math.max(4, p.rx * S), ry = Math.max(2, p.ry * S), at = (eye.x + p.dx * W * .8).toFixed(0) + "px " + (eye.y + p.dy * H * .6).toFixed(0) + "px";
+          return p.kind === "web"
+            ? "radial-gradient(" + rx.toFixed(0) + "px " + ry.toFixed(0) + "px at " + at + ", rgba(30,16,12," + p.a.toFixed(2) + ") 40%, rgba(30,16,12,0) 100%)"
+            : "radial-gradient(" + rx.toFixed(0) + "px " + ry.toFixed(0) + "px at " + at + ", rgba(34,14,10," + p.a.toFixed(2) + ") 55%, rgba(34,14,10,0) 100%)";
+        }).join(",") + ", linear-gradient(rgba(120,40,30,.10), rgba(120,40,30,.10))";
       }
     }
     function step() {
@@ -240,7 +251,7 @@
 
     /* layers inside the screen, above the page */
     var L = {};
-    [["haze", "cond-haze"], ["amd", "cond-amd"], ["glaucoma", "cond-glaucoma"], ["retino", "cond-retino"], ["glare", "cond-glare"], ["rain", "cond-rain"], ["signal", "cond-signal"], ["call", "cond-call"]].forEach(function (p) {
+    [["haze", "cond-haze"], ["amd", "cond-amd"], ["glaucoma", "cond-glaucoma"], ["retino", "cond-retino"], ["glare", "cond-glare"], ["rain", "cond-rain"]].forEach(function (p) {
       L[p[0]] = el("div", "cond-layer " + p[1]); screen.appendChild(L[p[0]]);
     });
     var rain = rainEngine(L.rain, opt.seed), eyes = eyeEngine(stage, screen, L);
@@ -253,22 +264,25 @@
       }, { threshold: 0.15 }).observe(stage);
     }
     var glare = glareEngine(stage, screen, L.glare);
-    L.signal.innerHTML = "<span>No signal</span>";
 
     /* menu */
     var box = el("div", "cond"), panel = el("div", "cond-panel"), btn = el("button", "cond-btn", ICON + '<span class="n"></span>');
     btn.type = "button"; btn.title = "See it through someone else's situation"; btn.setAttribute("aria-label", "Conditions"); btn.setAttribute("aria-expanded", "false");
     var ready = C.list.filter(function (c) { return c.status === "ready" && (!c.only || c.only.indexOf(device) > -1); });
     var defaults = {}; (opt.defaults || []).forEach(function (id) { if (byId[id]) { defaults[id] = true; on[id] = true; } });
+    /* above the fold: the scenario's own choice (opt.offer) if it made one, else what suits the device; defaults always.
+       Everything else sits behind "Show more". */
+    var offer = opt.offer && opt.offer.length ? {} : null; (opt.offer || []).forEach(function (id) { if (offer) offer[id] = true; });
+    var shown = function (c) { return defaults[c.id] || (offer ? offer[c.id] : suited(c)); };
     var more = 0;
     C.groups.forEach(function (g) {
       var items = ready.filter(function (c) { return c.group === g.id; });
       if (!items.length) return;
       var grp = el("div", "cond-group", "<h6>" + g.name + "</h6>"), chips = el("div", "cond-chips");
-      if (!items.some(function (c) { return suited(c) || defaults[c.id]; })) grp.classList.add("cond-more");
+      if (!items.some(shown)) grp.classList.add("cond-more");
       items.forEach(function (c) {
         var b = el("button", "cond-chip", c.name); b.type = "button"; b.title = c.need + (defaults[c.id] ? " (On by default here.)" : "");
-        if (!suited(c) && !defaults[c.id]) { b.classList.add("cond-more"); more++; }
+        if (!shown(c)) { b.classList.add("cond-more"); more++; }
         if (defaults[c.id]) b.classList.add("is-default");
         b.setAttribute("aria-pressed", "false"); b.setAttribute("data-c", c.id);
         b.addEventListener("click", function () {
@@ -283,11 +297,12 @@
       grp.appendChild(chips); panel.appendChild(grp);
     });
     if (more) {
-      var all = el("button", "cond-all", "Show all, including " + more + " for other devices"); all.type = "button";
-      all.setAttribute("aria-pressed", "false");
+      var label = function (o) { return o ? "Show fewer" : "Show " + more + " more"; };
+      var all = el("button", "cond-all", label(false)); all.type = "button";
+      all.setAttribute("aria-expanded", "false");
       all.addEventListener("click", function () {
-        var o = !panel.classList.contains("show-all"); panel.classList.toggle("show-all", o); all.setAttribute("aria-pressed", String(o));
-        all.textContent = o ? "Show only what suits this device" : "Show all, including " + more + " for other devices";
+        var o = !panel.classList.contains("show-all"); panel.classList.toggle("show-all", o); all.setAttribute("aria-expanded", String(o));
+        all.textContent = label(o);
       });
       panel.appendChild(all);
     }
@@ -315,32 +330,8 @@
       Array.prototype.slice.call(cap.children).forEach(function (t) { if (t.getAttribute("data-c") === id) { clearTimeout(t._timer); cap.removeChild(t); } });
     }
 
-    /* interruption: a call arrives; answering it can restart the app */
-    var callTimer = null, callStage = 0;
+
     function iframe() { return screen.querySelector("iframe"); }
-    function scheduleCall(ms) { clearTimeout(callTimer); callTimer = setTimeout(showCall, ms); }
-    function showCall() {
-      if (!on.interrupt) return;
-      L.call.innerHTML = '<div class="cond-call-card"><div class="who">Incoming call</div><div class="num">Mobile</div>' +
-        '<div class="acts"><button type="button" data-a="no">Decline</button><button type="button" data-a="yes">Answer</button></div></div>';
-      L.call.className = "cond-layer cond-call ringing"; L.call.style.display = "block"; callStage = 1;
-    }
-    L.call.addEventListener("click", function (e) {
-      var a = e.target.getAttribute && e.target.getAttribute("data-a");
-      if (a === "no") { L.call.style.display = "none"; scheduleCall(45000); }
-      if (a === "yes") {
-        L.call.className = "cond-layer cond-call oncall";
-        L.call.innerHTML = '<div class="cond-call-card"><div class="who">On a call</div><div class="num">0:0<span>4</span></div></div>';
-        callStage = 2;
-        setTimeout(function () {
-          if (!on.interrupt) return;
-          L.call.style.display = "none"; callStage = 0;
-          var fr = iframe(); if (fr) fr.src = fr.src;
-          toast(byId.interrupt, "<b>Back from the call.</b> The phone closed the app to save memory, so it started again. Did the work survive?");
-          scheduleCall(45000);
-        }, 4500);
-      }
-    });
 
     /* resend the set when the prototype (re)loads */
     window.addEventListener("message", function (e) {
@@ -384,7 +375,6 @@
       eyes.run({ amd: !!on.amd, glaucoma: !!on.glaucoma, retino: !!on.retino });
       L.rain.style.display = on.rain ? "block" : "none";
       rain.run(!!on.rain && seenNow);
-      L.signal.style.display = on.nosignal ? "block" : "none";
       if (frame) frame.classList.toggle("cond-moving", !!on.motion);
       if (!on.onehand) drawThumb({ off: true });
       stage.classList.toggle("cond-offscreen", !seenNow);
@@ -392,8 +382,6 @@
         var want = on.small ? byId.small.size : null;
         if ((want && !stage._condSmall) || (!want && stage._condSmall)) { stage._condSmall = !!want; opt.resize(want); }
       }
-      if (on.interrupt && !callTimer && !callStage) scheduleCall(2500);
-      if (!on.interrupt) { clearTimeout(callTimer); callTimer = null; callStage = 0; L.call.style.display = "none"; }
       /* conditions added with CONDITIONS.add that bring their own viewer effect */
       ready.forEach(function (c) { if (typeof c.viewer === "function") c.viewer(ctx, !!on[c.id]); });
 

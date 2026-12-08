@@ -31,9 +31,11 @@ window.UXS = {
         { type: "eyebrow", text: "Buy" }, { type: "title", text: "Order the shoes" }, { type: "people" },
         { type: "lead", text: "Pick a pickup point and buy, in two clicks." },
         { type: "note", text: "At a desk, at home. Calm, for now." },
-        { type: "collapsible", title: "Steps", blocks: [ { type: "list", items: ["Turn on Slow device, then Buy now", "Turn on No signal, then Buy now", "Try each colour filter: is the price still clear?"] } ] }
+        { type: "collapsible", title: "Steps", blocks: [ { type: "list", items: ["Turn on Slow device, then Buy now: what shows while you wait?", "Try each colour filter: is the price still clear?"] } ] }
       ] },
     { id: "directions", group: "go", name: "Find the pickup point", device: "phone", people: ["customer"], scenes: ["wet-street"], conditions: ["onehand", "rain"],
+      /* the accessibility menu shows these first; the rest wait behind "Show more" */
+      offer: ["rain", "onehand", "glare", "gloves", "blur", "bigtext"],
       summary: "See where to go, and keep the code to hand.",
       variants: [ { name: "Map and code", src: "screens/directions.html" } ],
       panel: [

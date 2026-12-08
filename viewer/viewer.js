@@ -5,7 +5,7 @@
    UXS.project   { title, subtitle, indexTitle, intro }        intro may hold simple HTML
    UXS.people    { key: { name, note } }                        optional: who scenarios are for
    UXS.groups    [ { id, name } ]                               optional: headings on the index
-   UXS.scenarios [ { id, group, name, summary, people: [keys], device, orientation, scenes: [ids], conditions: [ids],
+   UXS.scenarios [ { id, group, name, summary, people: [keys], device, orientation, scenes: [ids], conditions: [ids], offer: [ids],
                      variants: [ { name, src, status, orientation } ], panel: [blocks] } ]
    UXS.scenes    { id: { label, tint } }    UXS.sceneFile(id) -> image path
    UXS.devices   { phone: { w, h, label }, ... }
@@ -264,7 +264,7 @@
     s.el = sec; s.zoom = 1; s.opts = opts; s.k = 0;
     if (s.scenes.length) setScene(s, s.scenes[0]);
     if (window.CONDITIONS_UI) s.cond = CONDITIONS_UI.attach(sec.querySelector(".stage"), { device: s.device, input: d.input, hand: !!d.hand,
-      screen: ".screen", frame: ".frame", defaults: s.conditions || [], resize: function (size) { s.size = size; fit(s); } });
+      screen: ".screen", frame: ".frame", defaults: s.conditions || [], offer: s.offer || [], resize: function (size) { s.size = size; fit(s); } });
     focusShift(s);
     sec.querySelectorAll(".person").forEach(function (b) {
       b.addEventListener("click", function () { filterBy(b.getAttribute("data-person")); go("index"); });

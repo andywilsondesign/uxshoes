@@ -46,8 +46,7 @@ Keep every variant at the same plain fidelity, so people judge the experience ra
 | `UXSKIT.scene("wet-street")` | Change the background scene, e.g. as the person moves on. The id must be in `UXS.scenes` |
 | `UXSKIT.orientation("landscape")` | Turn a phone or tablet when the design needs it; `"portrait"` turns it back. There's no rotate button |
 | `UXSKIT.peek(true)` | Make `.k-peek` areas clear, so the scene shows through sharp (scanning a code, taking a photo). Give every other element its own background |
-| `UXSKIT.save()` | Use for anything that would go to a server. A promise: "No signal" rejects it after a wait; "Slow device" makes it take seconds |
-| `UXSKIT.online` | `false` while "No signal" is on |
+| `UXSKIT.save()` | Use for anything that would go to a server. A promise: "Slow device" makes it take seconds, so the screen has to show what happens meanwhile |
 | `UXSKIT.conditions()` | The ids of the conditions that are on |
 | `UXSKIT.addCondition(id, fn)` | Your own in-screen effect: `fn(on, device)` runs whenever conditions change |
 | `UXSKIT.alone` | `true` when the page is opened on its own |

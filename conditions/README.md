@@ -21,8 +21,7 @@ Part of UXShoes. Reusable on its own: nothing project-specific lives in this fol
 | | On the move (walking, running, in a vehicle) | Phone, tablet, watch |
 | Hands and touch | Imprecise touch, Gloves on | Touch devices |
 | | One hand free (thumb reach) | Phone, held upright |
-| Device | Slow device, No signal, Large text | Any device |
-| | Interrupted | Phone, tablet, watch |
+| Device | Slow device (taps, typing and drawing lag), Large text | Any device |
 | | Small phone | Phone only |
 
 On a pointer device (laptop, desktop), rain draws drops but sends no stray presses, and there is no thumb.
@@ -49,7 +48,9 @@ CONDITIONS.add({ id: "fog", name: "Fogged screen", group: "Surroundings", suits:
 
 The split exists because a page opened by double-click can't reach inside its iframe. The viewer can change how the screen looks, but only the prototype's own kit can change where a tap lands. Every prototype loads the kit, so each one gets touch effects without extra work.
 
-**For prototype authors:** send anything that would go to a server through `UXSKIT.save()`. It returns a promise. "No signal" makes it fail after a wait, and "Slow device" makes it take seconds, so the design has to show what happens. `UXSKIT.online` and the `uxskit:conditions` event are there too.
+**For prototype authors:** send anything that would go to a server through `UXSKIT.save()`. It returns a promise. "Slow device" makes it take seconds, so the design has to show what happens. On a slow device, typing and drawing on a canvas (a signature) also lag, with no set-up. The `uxskit:conditions` event is there too.
+
+**No signal and Interrupted** were removed from the template on 8 December 2026: one only showed a label, the other covered the design. A project that needs them can add its own with `CONDITIONS.add` (below).
 
 ### How combinations behave
 
@@ -115,7 +116,7 @@ The Vision group covers the leading causes of sight loss named by the WHO and RN
 | Cataracts | Cloudy, yellowed, low contrast, dazzle |
 | Macular degeneration | A blurred, greyed patch where you look; the sides stay clearer |
 | Glaucoma | Side vision fades and darkens; a clearer tunnel where you look |
-| Diabetic retinopathy | Dark patchy spots and floaters that move with the eye, over a slight blur |
+| Diabetic retinopathy | An advanced case: near-opaque dark patches (blood in the eye) that hide what is behind them, cobweb-like floaters and a faint reddish haze, all moving with the eye. NEI: dark floating spots or streaks like cobwebs; Mayo Clinic: a large bleed can block vision completely; NHS: blurred or patchy vision. Earlier stages often have no symptoms, so this is deliberately at the severe end |
 
 The last three follow the eye. The pointer stands in for where you're looking; with no pointer, the eye rests on the middle of the screen. All of them are approximations: real sight loss varies widely from person to person. Not yet covered: retinitis pigmentosa (similar to glaucoma's tunnel here), and conditions that don't fit a screen filter, such as double vision or light sensitivity beyond glare.
 
@@ -155,7 +156,6 @@ Decided against: a strength setting, ordering by relevance, and an undersized-ta
 
 | Item | Layer | Notes |
 |---|---|---|
-| Interrupted, with work saved | kit | Now the app restarts after a call. Later, prototypes could keep a draft through `UXSKIT` so the restart shows whether work survives |
 | Hearing: alerts in a noisy street | — | Needs sound or vibration cues in prototypes first |
 | Low light or night | viewer | If a job needs it |
 

@@ -35,7 +35,7 @@ window.CONDITIONS = {
     { id: "glaucoma", name: "Glaucoma",        group: "vision", suits: ["any"], layer: "viewer", approx: true, status: "ready", gaze: true,
       need: "Side vision fades: keep related things close, and don't rely on the edges of the screen." },
     { id: "retino",   name: "Diabetic retinopathy", group: "vision", suits: ["any"], layer: "viewer", approx: true, status: "ready", gaze: true,
-      need: "Patchy spots and blur: say things twice (word and icon), and give text room." },
+      need: "Dark patches hide parts of the screen: say things twice (word and icon), and don't rely on one spot to hold the key action." },
 
     { id: "protan",   name: "Red-weak",        group: "colour", suits: ["any"], layer: "viewer", approx: true, status: "ready",
       need: "Red and green look alike: never let colour alone carry meaning." },
@@ -63,13 +63,9 @@ window.CONDITIONS = {
     { id: "small",    name: "Small phone",     group: "device", suits: ["phone"], only: ["phone"], layer: "viewer", status: "ready", size: { w: 320, h: 568 },
       need: "A small, older screen: less fits, so every word and target must earn its place." },
     { id: "slow",     name: "Slow device",     group: "device", suits: ["any"], layer: "kit", status: "ready",
-      need: "Taps answer late: instant feedback, and no harm from tapping twice." },
-    { id: "nosignal", name: "No signal",       group: "device", suits: ["any"], layer: "viewer+kit", status: "ready",
-      need: "Saving can fail: work is never lost, and the screen says what's waiting." },
+      need: "Taps, typing and drawing answer late: instant feedback, and no harm from tapping twice." },
     { id: "bigtext",  name: "Large text",      group: "device", suits: ["any"], layer: "kit", status: "ready",
       need: "Text set to 200%: layouts must reflow, not cut off." },
-    { id: "interrupt",name: "Interrupted",     group: "device", suits: ["phone", "tablet", "watch"], layer: "viewer", status: "ready",
-      need: "A call cuts in and the app may restart: work resumes where it stopped." }
   ]
 };
 /* Register a condition from another file (load it after this one and before the viewer). */

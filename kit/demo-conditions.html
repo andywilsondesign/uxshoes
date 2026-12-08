@@ -60,7 +60,7 @@
     UXSKIT.save().then(function () { sv.textContent = "Saved."; }, function (e) { sv.textContent = "Not saved: " + e.message + ". Kept on this phone."; });
   };
   document.getElementById("del").onclick = function () { sv.textContent = "Deleted (no undo)."; };
-  document.addEventListener("uxskit:conditions", function () { document.getElementById("net").textContent = UXSKIT.online ? "Online" : "No signal"; });
+  document.addEventListener("uxskit:conditions", function () { document.getElementById("net").textContent = UXSKIT.conditions().join(", ") || "None"; });
 </script>
 </body>
 </html>

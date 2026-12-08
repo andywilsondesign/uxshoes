@@ -4,7 +4,7 @@
    "device": "desktop",
    "conditions": [
     "slow",
-    "nosignal"
+    "bigtext"
    ]
   }
  ]

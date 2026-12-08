@@ -64,6 +64,7 @@ One moment someone is in: who, where, on which device, under which conditions. E
 | `orientation` | `portrait` (default) or `landscape`; only phones and tablets turn |
 | `scenes` | List of scene ids; the first shows first, arrows switch |
 | `conditions` | Condition ids switched on when the scenario opens, e.g. `["rain", "onehand"]`. Ids are in `conditions/conditions.js` |
+| `offer` | Condition ids shown in the accessibility menu without "Show more", e.g. `["rain", "glare", "onehand", "blur"]`. Without it, the menu shows what suits the device. Default conditions always show |
 | `variants` | The designs, below |
 | `panel` | The left panel, below. Without one, a short panel is built from group, name, people and summary |
 

@@ -39,7 +39,7 @@
 <script src="../conditions-viewer.js"></script>
 <script>
   /* visual conditions that act without a prototype or a timer */
-  var V = ["blur", "cataract", "protan", "deutan", "tritan", "mono", "glare", "rain", "motion", "nosignal"];
+  var V = ["blur", "cataract", "protan", "deutan", "tritan", "mono", "glare", "rain", "motion"];
   var colour = ["protan", "deutan", "tritan", "mono"];
   var combos = [[]];
   V.forEach(function (a) { combos.push([a]); });
@@ -67,7 +67,7 @@
         blur: /blur/.test(sf), cataract: /sepia/.test(sf) && vis("cond-haze"),
         protan: /cond-protan/.test(ff), deutan: /cond-deutan/.test(ff), tritan: /cond-tritan/.test(ff), mono: /cond-mono/.test(ff),
         glare: /contrast\(0?\.8\)/.test(sf) && vis("cond-glare"), rain: vis("cond-rain"),
-        motion: fr.classList.contains("cond-moving"), nosignal: vis("cond-signal")
+        motion: fr.classList.contains("cond-moving")
       }[c];
       if (!okc) fail.push(c);
     });

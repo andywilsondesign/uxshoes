@@ -2,7 +2,7 @@
 """Regression tests for the Conditions module.
 
 1. Kit and device (tests/kit.html): scripted taps on the kit test card check imprecise touch, gloves,
-   slow phone, no signal, large text, small phone, rain's stray taps, the interrupting call, and
+   slow phone (taps, typing, drawing), large text, small phone, rain's stray taps, and
    kit conditions combined.
 2. Combinations (tests/combinations.html): renders tests/combinations.html in headless Chrome (every visual condition alone and in every pair),
 then for each pair A+B checks that:

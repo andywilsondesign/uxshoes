@@ -3,7 +3,7 @@
    - UXSKIT.scene(id): ask the viewer to change the background scene.
    - UXSKIT.peek(true|false): see through the screen to the scene (camera moments).
    - Markup: the viewer can ask to outline [data-decision] elements.
-   - Conditions: touch, slow phone, no signal, large text, stray taps in rain (UXSKIT.save for saves). */
+   - Conditions: touch, slow phone, large text, stray taps in rain, one hand (UXSKIT.save for saves). */
 (function () {
   var alone = window.top === window.self;
   if (alone) {
@@ -40,7 +40,7 @@
   /* ---------- Conditions (see ../conditions/README.md) ----------
      The viewer sends the active set; the kit changes how taps land, how fast the phone answers,
      the text size and whether saving works. Prototypes need do nothing, except route saves through
-     UXSKIT.save() so "No signal" and "Slow device" can act on them. */
+     UXSKIT.save() so "Slow device" can act on them. */
   var cond = {}, strayTimer = null, bigDone = false;
   var TOUCH = { fat: { sd: 9, r: 24, miss: 0 }, gloves: { sd: 14, r: 36, miss: .35 } };
   function rnd() { return Math.random(); }
@@ -87,6 +87,45 @@
     if (delay) setTimeout(function () { fire(t, x, y); }, delay); else fire(t, x, y);
   }, true);
 
+  /* slow device: typing and drawing lag too, not only taps. Keystrokes arrive late, in order; a drag (a signature,
+     a slider) follows the finger late, with the odd stall. Works on any text field and any canvas, with no set-up. */
+  var lagUntil = 0;
+  function later(fn, base) {   /* run fn after a lag, never before the previous one: order is kept */
+    var now = performance.now(), hitch = rnd() < .12 ? 250 + rnd() * 350 : 0;
+    lagUntil = Math.max(lagUntil + 8, now + base + rnd() * base * .6 + hitch);
+    setTimeout(fn, lagUntil - now);
+  }
+  document.addEventListener("beforeinput", function (e) {
+    var f = e.target;
+    if (!cond.slow || e.__kit || !f || !/^(INPUT|TEXTAREA)$/.test(f.tagName)) return;
+    var kind = e.inputType, data = e.data;
+    if (!/^(insertText|insertLineBreak|deleteContentBackward|deleteContentForward)$/.test(kind)) return;
+    e.preventDefault();
+    later(function () {
+      var v = f.value, s = f.selectionStart, n = f.selectionEnd;
+      if (s == null) { s = n = v.length; }
+      if (kind === "insertText" || kind === "insertLineBreak") { var add = kind === "insertText" ? data : "\n"; f.value = v.slice(0, s) + add + v.slice(n); s += add.length; }
+      else if (s !== n) { f.value = v.slice(0, s) + v.slice(n); }
+      else if (kind === "deleteContentBackward" && s > 0) { f.value = v.slice(0, s - 1) + v.slice(n); s--; }
+      else if (kind === "deleteContentForward") { f.value = v.slice(0, s) + v.slice(s + 1); }
+      try { f.setSelectionRange(s, s); } catch (_) {}
+      f.dispatchEvent(new Event("input", { bubbles: true }));
+    }, 160);
+  }, true);
+  var dragging = null;
+  ["pointerdown", "pointermove", "pointerup"].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      if (!cond.slow || e.__kit) return;
+      var onCanvas = e.target && e.target.tagName === "CANVAS";
+      if (type === "pointerdown" && onCanvas) dragging = e.target;
+      var t = dragging; if (!t) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      var init = { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, buttons: e.buttons, button: e.button, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary };
+      if (type === "pointerup") dragging = null;
+      later(function () { var ev = new PointerEvent(type, init); ev.__kit = true; t.dispatchEvent(ev); }, 220);
+    }, true);
+  });
+
   /* one hand free: a thumb that follows the pointer. Its reach is a tunable assumption, not a measurement:
      pivot just off the lower right edge; easy within 0.85 × screen width, a stretch to 1.15 ×, beyond that a regrip. */
   var thumb = null, thumbAim = null;
@@ -124,7 +163,15 @@
     }
   }
   window.addEventListener("resize", function () { oneHand(!!cond.onehand && device.hand !== false); });
-  document.addEventListener("pointermove", function (e) { if (thumb) aimThumb(e.clientX, e.clientY); }, true);
+  /* once per frame, with the latest pointer position: smooth, and never behind */
+  var aimNext = null;
+  document.addEventListener("pointermove", function (e) {
+    if (!thumb) return;
+    var first = !aimNext; aimNext = [e.clientX, e.clientY];
+    if (!first) return;
+    var run = function () { var p = aimNext; aimNext = null; if (p) aimThumb(p[0], p[1]); };
+    requestAnimationFrame(run); setTimeout(run, 40);   /* the timer is a fallback where frames are paused */
+  }, true);
   document.addEventListener("mouseleave", function () { if (thumb) restThumb(); });
   /* where you're looking (the pointer stands in for the eye): the viewer moves glare around it, and the
      sight-loss effects (macular degeneration, glaucoma, diabetic retinopathy) with it */
@@ -174,8 +221,7 @@
     if (dev && dev.input) device = dev;
     cond = {}; ids.forEach(function (i) { cond[i] = true; });
     var h = document.documentElement;
-    ["fat", "gloves", "slow", "nosignal", "bigtext", "rain", "onehand"].forEach(function (k) { h.classList.toggle("k-c-" + k, !!cond[k]); });
-    UXSKIT.online = !cond.nosignal;
+    ["fat", "gloves", "slow", "bigtext", "rain", "onehand"].forEach(function (k) { h.classList.toggle("k-c-" + k, !!cond[k]); });
     clearTimeout(strayTimer); strayTimer = null;
     if (cond.rain && device.input === "touch") strayTimer = setTimeout(stray, 3000 + rnd() * 3000);
     if (document.body) bigText(!!cond.bigtext);
@@ -184,12 +230,10 @@
     document.dispatchEvent(new CustomEvent("uxskit:conditions", { detail: ids.slice() }));
   }
 
-  UXSKIT.online = true;
   UXSKIT.conditions = function () { return Object.keys(cond); };
-  /* Use for anything that would go to a server. Resolves when "saved"; rejects with a reason. */
+  /* Use for anything that would go to a server. Resolves when "saved": at once, or after seconds on a slow device. */
   UXSKIT.save = function () {
     return new Promise(function (ok, no) {
-      if (cond.nosignal) return setTimeout(function () { no(new Error("No signal")); }, 6000);
       setTimeout(ok, cond.slow ? 2500 + rnd() * 2000 : 300);
     });
   };

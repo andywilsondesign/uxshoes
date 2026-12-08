@@ -20,8 +20,8 @@
 .cond-panel.show-all .cond-more { display: revert; }
 .cond-panel.show-all .cond-chip.cond-more { border-style: dashed; }
 .cond-chip.is-default::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-left: 6px; vertical-align: middle; opacity: .6; }
-.cond-all { align-self: flex-start; border: 0; background: none; color: #6b6f76; cursor: pointer; padding: 0; font: inherit; font-size: 12px; }
-.cond-all:hover { color: #1f2328; }
+.cond-all { align-self: flex-start; border: 1px solid #c9ccd1; background: #fff; color: #1f2328; cursor: pointer; padding: 5px 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; }
+.cond-all:hover { border-color: #1f2328; }
 .cond-off { align-self: flex-start; border: 0; background: none; color: #2f5d8a; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
 
 /* ---- caption: the design need ---- */
@@ -61,22 +61,7 @@
   background: linear-gradient(90deg, rgba(140,140,140,.10), rgba(255,255,255,.16) 40%, rgba(140,140,140,.08)); }
 @keyframes cond-fade { from { opacity: .85; } to { opacity: 0; } }
 
-/* no signal: a status pill at the top of the screen */
-.cond-signal { bottom: auto; height: 0; }
-.cond-signal span { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #b3261e; color: #fff; font: 600 11px/1 system-ui, sans-serif;
-  padding: 5px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 
-/* interruption: an incoming call takes the screen */
-.cond-call { z-index: 6; pointer-events: auto; background: linear-gradient(#2b3038, #15181d); color: #fff; font-family: system-ui, -apple-system, sans-serif; }
-.cond-call-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 30%; gap: 8px; }
-.cond-call .who { font-size: 26px; font-weight: 300; }
-.cond-call .num { font-size: 15px; opacity: .7; }
-.cond-call .acts { position: absolute; bottom: 12%; left: 0; right: 0; display: flex; justify-content: space-around; }
-.cond-call .acts button { width: 72px; height: 72px; border-radius: 50%; border: 0; color: #fff; font: 600 12px system-ui, sans-serif; cursor: pointer; }
-.cond-call .acts [data-a="no"] { background: #d93025; }
-.cond-call .acts [data-a="yes"] { background: #1e8e3e; }
-.cond-call.ringing .cond-call-card { animation: cond-ring 1.2s ease-in-out infinite; }
-@keyframes cond-ring { 0%, 100% { transform: none; } 50% { transform: scale(1.015); } }
 
 /* ---- device motion (vehicle) ---- */
 @keyframes cond-bob {
@@ -93,7 +78,7 @@
 .cond-thumb.k-thumb { position: absolute; z-index: 7; width: 84px; box-sizing: border-box; pointer-events: none;
   transform-origin: 50% calc(100% - 90px);   /* the pivot: fixed, 90px up from the base (the root runs on off the device) */
   border-radius: 42px 42px 34px 34px; background: #fff; border: 3px solid #141414; box-shadow: -4px 8px 18px rgba(0,0,0,.22);
-  transition: height .12s ease-out, transform .12s ease-out, left .12s, top .12s; }
+  will-change: transform, height; }   /* no easing: it follows the pointer frame by frame */
 .cond-thumb.k-thumb i { position: absolute; left: 17px; top: 8px; width: 44px; height: 54px; box-sizing: border-box; border-radius: 46% 46% 40% 40%;
   background: #fff; border: 2.5px solid #141414; }
 .cond-thumb.k-thumb i::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 9px; height: 8px; border-bottom: 2px solid #141414; border-radius: 0 0 50% 50%; }

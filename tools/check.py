@@ -59,7 +59,7 @@ BLOCKS = {"eyebrow", "title", "lead", "note", "text", "heading", "people", "list
 TOP = {"project", "people", "groups", "scenarios", "scenes", "sceneFile", "devices", "references", "referenceBase",
        "status", "labels", "credit"}
 PROJECT = {"title", "subtitle", "indexTitle", "intro"}
-SCENARIO = {"id", "group", "name", "summary", "people", "device", "orientation", "scenes", "conditions", "variants", "panel"}
+SCENARIO = {"id", "group", "name", "summary", "people", "device", "orientation", "scenes", "conditions", "offer", "variants", "panel"}
 VARIANT = {"name", "src", "status", "orientation", "decisions"}
 ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
@@ -155,6 +155,9 @@ def check(folder):
         for sc in s.get("scenes") or []:
             if sc not in scenes:
                 E.append("%s: scene %s isn't in UXS.scenes" % (where, sc))
+        for c in s.get("offer") or []:
+            if c not in conds:
+                E.append("%s: offer lists unknown condition %s" % (where, c))
         for c in s.get("conditions") or []:
             if c not in conds:
                 E.append("%s: unknown condition %s" % (where, c))
