@@ -6,7 +6,7 @@ Each scene is one JPEG named after its id: `scenes/<id>.jpg`.
 
 ## What every image needs
 
-- Landscape, 2400 × 1500 px, JPEG, under 700 KB.
+- Landscape, about 1600 × 1000 px or larger (the scene is shown blurred, so more adds little), JPEG, under 700 KB.
 - Photorealistic, natural light, eye level unless the scene says otherwise, with a shallow depth of field.
 - **Leave the middle clear.** The viewer draws the device there, so the image shows no screens, phones, tablets, monitors or watches at all.
 - **Made-up people and places only:** no recognisable faces in close-up, no real brands, logos, readable signs, shop names or number plates. No text anywhere in the image.
@@ -58,4 +58,4 @@ the busy detail around the edges and behind the centre.
    other people could easily see what is on the counter.
 ```
 
-When the images land, open `../index.html` and check each one: the device should sit naturally in the clear middle.
+The four images here were made this way. When yours land, open `../index.html` and check each one: the device should sit naturally in the clear middle.
