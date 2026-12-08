@@ -16,7 +16,7 @@ import os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLOWED_EMAILS = re.compile(r"(noreply@anthropic\.com|@users\.noreply\.github\.com|@example\.(com|org))$", re.I)
 PATTERNS = [
-    ("email address", re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9_%-][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
+    ("email address", re.compile(r"(?<![A-Za-z0-9._%-])[A-Za-z0-9_%-][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("phone number", re.compile(r"(?<![\w.])\+?\(?\d{2,3}\)?[\s-]\d{4,5}[\s-]\d{4}(?![\w.])")),
     ("map coordinates", re.compile(r"-?\d{1,2}\.\d{5,},\s*-?\d{1,3}\.\d{5,}")),
     ("research ID", re.compile(r"\b(SRC|EV|HX|REL|REF|EXT|XC|IMG)-\d{2,}")),
