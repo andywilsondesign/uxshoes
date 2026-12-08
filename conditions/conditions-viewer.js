@@ -354,33 +354,29 @@
         setTimeout(function () { frame.classList.remove("cond-regrip"); }, 700);
       }
     });
-    /* one hand free: the whole hand, in the frame's coordinates, so it overlaps the bezel and moves with the device.
-       The kit sends the thumb's joints (screen px); the palm and fingers are placed from the frame's size. */
+    /* one hand free: the hand holding the phone, as a line drawing in the frame's coordinates, so it overlaps the bezel
+       and moves with the device. The kit sends the thumb (and, out of reach, the other hand's finger) as outlines in
+       screen px; the palm and the fingertips round the left edge are placed from the frame's size. */
     var handEl = null;
     function drawHand(m) {
       if (m.off || !on.onehand || !frame) { if (handEl) { handEl.parentNode.removeChild(handEl); handEl = null; } return; }
       if (!handEl) { handEl = document.createElementNS("http://www.w3.org/2000/svg", "svg"); handEl.setAttribute("class", "cond-hand"); handEl.setAttribute("aria-hidden", "true"); frame.appendChild(handEl); }
-      var ox = screen.offsetLeft, oy = screen.offsetTop, fw = frame.offsetWidth, fh = frame.offsetHeight;
-      var p = m.pts.map(function (q) { return [q[0] + ox, q[1] + oy]; }), w = m.widths;
-      var dx = p[1][0] - p[0][0], dy = p[1][1] - p[0][1], d = Math.hypot(dx, dy) || 1;
-      var base = [p[0][0] - dx / d * w[0] * 1.1, p[0][1] - dy / d * w[0] * 1.1];      /* the thumb's root, over the bezel */
-      var heel = [fw + w[0] * .35, Math.min(fh - w[0] * .2, base[1] + w[0] * .9)];      /* the palm, off the right edge */
-      var thumbParts = [[heel, base, w[0] * 1.7], [base, p[0], w[0] * 1.05]];
-      var fingers = [.47, .555, .64, .72].map(function (f, i) {                       /* four fingertips curl round the left edge */
-        var y = fh * f, s = [54, 56, 52, 44][i];
-        return [[-s * 1.3, y + s * .3], [6 - s / 2, y], s];
-      });
-      handEl.setAttribute("data-tip", m.pts[3][0].toFixed(1) + "," + m.pts[3][1].toFixed(1));
+      var ox = screen.offsetLeft, oy = screen.offsetTop, fw = frame.offsetWidth, fh = frame.offsetHeight, r = function (n) { return n.toFixed(1); };
+      /* fingertips curling round the left edge, top to bottom, each overlapping the one above */
+      var tips = [.5, .585, .665, .74].map(function (f, i) {   /* short capsules, tilted a little, tips on the bezel */
+        var y = fh * f, h = [48, 50, 46, 38][i], x1 = -h * .75, x2 = 14 - h / 2, y1 = y + h * .35, k = h / 2 * 1.33;
+        return '<path class="k-ink" d="M' + r(x1) + " " + r(y1 - h / 2) + " L" + r(x2) + " " + r(y - h / 2) + " C" + r(x2 + k) + " " + r(y - h / 2) + " " + r(x2 + k) + " " + r(y + h / 2) + " " + r(x2) + " " + r(y + h / 2) +
+          " L" + r(x1) + " " + r(y1 + h / 2) + " C" + r(x1 - k) + " " + r(y1 + h / 2) + " " + r(x1 - k) + " " + r(y1 - h / 2) + " " + r(x1) + " " + r(y1 - h / 2) + ' Z"/>';
+      }).join("");
+      /* the palm: from where the thumb leaves the edge, out past the right side and down off the bottom */
+      var by = fh * .7;
+      var palm = '<path class="k-ink" d="M' + r(fw - 10) + " " + r(by) + " C" + r(fw + 50) + " " + r(by - 20) + " " + r(fw + 90) + " " + r(by + 60) + " " + r(fw + 96) + " " + r(by + 150) +
+        " L" + r(fw + 130) + " " + r(fh + 320) + " L" + r(fw - 170) + " " + r(fh + 320) + " C" + r(fw - 160) + " " + r(fh + 150) + " " + r(fw - 120) + " " + r(fh + 40) + " " + r(fw - 40) + " " + r(fh - 10) + ' Z"/>';
+      var g = '<g transform="translate(' + r(ox) + " " + r(oy) + ')"><path class="k-ink" d="' + m.thumb + '"/><path class="k-crease" d="' + m.crease + '"/>' +
+        (m.other ? '<path class="k-ink k-other" d="' + m.other + '"/><path class="k-crease" d="' + m.otherCrease + '"/>' : "") + "</g>";
+      handEl.setAttribute("data-tip", r(m.tip[0]) + "," + r(m.tip[1]));
       handEl.setAttribute("data-zone", m.zone || "");
-      handEl.innerHTML = fingers.map(function (f) { return ink([f], []); }).join("") + ink(thumbParts.concat([[p[0], p[1], w[0]], [p[1], p[2], w[1]], [p[2], p[3], w[2]]]), [[p, 1, w[1]], [p, 2, w[2]]]);
-    }
-    function ink(parts, creases) {
-      var seg = function (s, wd, cls) { return '<line class="' + cls + '" x1="' + s[0][0].toFixed(1) + '" y1="' + s[0][1].toFixed(1) + '" x2="' + s[1][0].toFixed(1) + '" y2="' + s[1][1].toFixed(1) + '" stroke-width="' + wd.toFixed(1) + '"/>'; };
-      return parts.map(function (s) { return seg(s, s[2] + 7, "k-ink"); }).join("") + parts.map(function (s) { return seg(s, s[2], "k-fill"); }).join("") +
-        creases.map(function (c) {
-          var p = c[0], k = c[1], a = p[k - 1], b = p[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m, h = c[2] * .3;
-          return '<path class="k-crease" d="M' + (p[k][0] - nx * h).toFixed(1) + " " + (p[k][1] - ny * h).toFixed(1) + " Q" + (p[k][0] + dx / m * 5).toFixed(1) + " " + (p[k][1] + dy / m * 5).toFixed(1) + " " + (p[k][0] + nx * h).toFixed(1) + " " + (p[k][1] + ny * h).toFixed(1) + '"/>';
-        }).join("");
+      handEl.innerHTML = tips + palm + g;
     }
     function send() {
       var fr = iframe();

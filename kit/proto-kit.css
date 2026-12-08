@@ -48,8 +48,7 @@ html.k-alone.k-peeking .k-peek { background: repeating-linear-gradient(45deg, #c
 @keyframes k-fade { 0% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
 @keyframes k-ripple { from { opacity: 1; transform: translate(-50%, -50%) scale(.3); } to { opacity: 0; transform: translate(-50%, -50%) scale(1.4); } }
 
-/* One hand free: the thumb, three jointed bones, drawn as a sketch (proto-kit.js; in the viewer, conditions-viewer.js draws it) */
+/* One hand free: the thumb (and the other hand's finger when out of reach), drawn as a line drawing by proto-kit.js */
 .k-thumb { position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2147482000; }
-.k-thumb .k-ink { stroke: #141414; stroke-linecap: round; }
-.k-thumb .k-fill { stroke: #fff; stroke-linecap: round; }
-.k-thumb .k-crease { fill: none; stroke: #141414; stroke-width: 2.5; stroke-linecap: round; }
+.k-thumb .k-ink { fill: #fff; stroke: #141414; stroke-width: 3; stroke-linejoin: round; }
+.k-thumb .k-crease { fill: none; stroke: #141414; stroke-width: 2.2; stroke-linecap: round; }

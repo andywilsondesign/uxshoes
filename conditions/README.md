@@ -20,7 +20,7 @@ Part of UXShoes. Reusable on its own: nothing project-specific lives in this fol
 | | Rain on screen (drops land, trickle and dry, lensing what's under them; stray presses) | Touch devices |
 | | On the move (walking, running, in a vehicle) | Phone, tablet, watch |
 | Hands and touch | Imprecise touch, Gloves on | Touch devices |
-| | One hand free (thumb reach) | Handheld: phone, tablet |
+| | One hand free (thumb reach) | Phone, held upright |
 | Device | Slow device, No signal, Large text | Any device |
 | | Interrupted | Phone, tablet, watch |
 | | Small phone | Phone only |
@@ -159,17 +159,18 @@ Decided against: a strength setting, ordering by relevance, and an undersized-ta
 | Hearing: alerts in a noisy street | — | Needs sound or vibration cues in prototypes first |
 | Low light or night | viewer | If a job needs it |
 
-### One hand free: how the thumb works (built 8 Dec, an exploration)
+### One hand free: how the hand works (rebuilt 8 Dec)
 
 The aim is to make reach felt as effort, not drawn as a crude hand or a heat map.
 
-- **A thumb, not a hand.** An opaque, black-and-white thumb of three jointed bones comes in from the lower-right edge, where a right hand grips. Only the part over the glass shows. The kit draws it inside the prototype, because only the prototype knows where the pointer is. It covers what's under it, as a real thumb does.
-- **It follows the pointer.** The joints are solved by inverse kinematics (a few CCD passes): reaching far straightens the thumb, coming close in folds the two joints together. The bones never stretch.
+- **Phone only, held upright.** Sideways, or on a tablet, people use both hands, so the condition isn't offered there.
+- **A line drawing of a hand:** black outline, solid white, so it hides what's under it as a real hand does. The thumb reaches over the screen, the palm sits off the bottom right, and four fingertips curl round the left edge. The viewer draws it over the frame so it overlaps the device; the kit works out the thumb.
+- **The thumb follows the pointer.** It has three jointed bones, solved by inverse kinematics (a few passes per move), with one smooth outline drawn round them. Reaching far straightens it; close in, it folds at its joints. It never stretches.
 - **Reach has three zones:**
   - **easy:** taps land normally;
   - **stretch:** taps land less accurately;
-  - **out of reach** (the far top corner): the thumb stops short. A tap there makes the phone slide down in the hand and settle, which takes about 0.65 s, then the tap lands.
+  - **out of reach** (the far top corner): the thumb stops short and the other hand's index finger comes in. A tap there waits about 0.65 s, the time it takes to bring the other hand in, then lands.
 
-  People feel the cost of a top-corner button as time and wobble, without being told.
+  People feel the cost of a top-corner button as time and a second hand, without being told.
 - **Numbers are assumptions, not measurements.** The pivot sits just off the lower-right edge, at 82% of the screen height. Easy reach is up to 0.85 × the screen width, stretch up to 1.15 ×. Check them against Hoober's work before relying on them.
 - **Later, if useful:** a left-hand switch, and a faint reach arc.

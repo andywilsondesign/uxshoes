@@ -51,7 +51,7 @@ One per thing they're trying to get done (question 4), in the order they'd happe
   | are driving, riding, walking or on transport | `motion` |
   | are outdoors in daylight | `glare` |
   | are outdoors in bad weather, or the screen gets wet | `rain` |
-  | carry something, hold a rail or a child, or use it on the go | `onehand` (phone or tablet) |
+  | carry something, hold a rail or a child, or use it on the go | `onehand` (phone held upright only) |
   | wear gloves (cold, site work, healthcare) | `gloves` |
   | are rural, underground or in big buildings | `nosignal` |
   | are older, or reading small print matters | `bigtext` |

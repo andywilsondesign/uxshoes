@@ -57,8 +57,8 @@ window.CONDITIONS = {
       need: "A fingertip is a blob, not a point: bigger targets, more space between them." },
     { id: "gloves",   name: "Gloves on",       group: "touch",  suits: ["touch"], layer: "kit", status: "ready",
       need: "Some taps don't register: show at once that a tap was received." },
-    { id: "onehand",  name: "One hand free",   group: "touch",  suits: ["handheld"], layer: "viewer+kit", status: "ready",
-      need: "The other hand holds the box: key actions within thumb reach; the far top corner costs a regrip." },
+    { id: "onehand",  name: "One hand free",   group: "touch",  suits: ["phone"], only: ["phone"], layer: "viewer+kit", status: "ready",
+      need: "One hand holds the phone: key actions within thumb reach; the far top corner needs the other hand." },
 
     { id: "small",    name: "Small phone",     group: "device", suits: ["phone"], only: ["phone"], layer: "viewer", status: "ready", size: { w: 320, h: 568 },
       need: "A small, older screen: less fits, so every word and target must earn its place." },
