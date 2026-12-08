@@ -348,11 +348,23 @@
       if (!fr || e.source !== fr.contentWindow || !e.data) return;
       if (e.data.type === "cond:hello") send();
       if (e.data.type === "cond:look") { glare.look(e.data.out ? null : e.data.x, e.data.y); eyes.look(e.data.out ? null : e.data.x, e.data.y); }
+      if (e.data.type === "cond:thumb") drawThumb(e.data);
+      if (e.data.type === "cond:regrip" && thumbEl) { thumbEl.classList.remove("k-regrip"); void thumbEl.offsetWidth; thumbEl.classList.add("k-regrip"); }
       if (e.data.type === "cond:regrip" && frame) {      /* the phone slides down in the hand, then settles */
         frame.classList.remove("cond-regrip"); void frame.offsetWidth; frame.classList.add("cond-regrip");
         setTimeout(function () { frame.classList.remove("cond-regrip"); }, 700);
       }
     });
+    /* one hand free: the kit works out the thumb; the viewer draws it here, above every overlay on the screen
+       (rain, glare, sight loss), because a thumb sits on top of the glass, not under the drops */
+    var thumbEl = null;
+    function drawThumb(m) {
+      if (m.off || !on.onehand) { if (thumbEl) { thumbEl.parentNode.removeChild(thumbEl); thumbEl = null; } return; }
+      if (!thumbEl) { thumbEl = el("div", "k-thumb cond-thumb", "<i></i>"); thumbEl.setAttribute("aria-hidden", "true"); screen.appendChild(thumbEl); }
+      thumbEl.style.left = m.left + "px"; thumbEl.style.top = m.top + "px"; thumbEl.style.height = m.height + "px";
+      thumbEl.style.transform = "rotate(" + m.angle.toFixed(1) + "deg)";
+      thumbEl.className = "k-thumb cond-thumb k-" + m.zone + (thumbEl.classList.contains("k-regrip") ? " k-regrip" : "");
+    }
     function send() {
       var fr = iframe();
       if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "cond:set", on: Object.keys(on), device: { name: device, input: input, hand: hand } }, "*");
@@ -373,6 +385,7 @@
       rain.run(!!on.rain && seenNow);
       L.signal.style.display = on.nosignal ? "block" : "none";
       if (frame) frame.classList.toggle("cond-moving", !!on.motion);
+      if (!on.onehand) drawThumb({ off: true });
       stage.classList.toggle("cond-offscreen", !seenNow);
       if (opt.resize) {
         var want = on.small ? byId.small.size : null;

@@ -107,6 +107,8 @@
     thumb.style.left = (r.px - 42) + "px"; thumb.style.top = (r.py - L) + "px";
     thumb.style.transform = "rotate(" + a.toFixed(1) + "deg)";
     thumb.className = "k-thumb k-" + r.zone + (thumb.classList.contains("k-regrip") ? " k-regrip" : "");
+    /* in the viewer, the viewer draws it above rain, glare and the other overlays, as a thumb sits over the glass */
+    if (!alone) window.parent.postMessage({ type: "cond:thumb", left: r.px - 42, top: r.py - L, height: L, angle: a, zone: r.zone }, "*");
   }
   function restThumb() { aimThumb(innerWidth * 0.58, innerHeight * 0.72); }
   var upright = function () { return innerHeight >= innerWidth && (!device.name || device.name === "phone"); };
@@ -114,9 +116,12 @@
     on = on && upright();
     if (on && !thumb) {
       thumb = document.createElement("div"); thumb.className = "k-thumb"; thumb.setAttribute("aria-hidden", "true");
-      thumb.innerHTML = "<i></i>";
+      thumb.innerHTML = "<i></i>"; if (!alone) thumb.style.visibility = "hidden";
       document.documentElement.appendChild(thumb); restThumb();
-    } else if (!on && thumb) { thumb.parentNode.removeChild(thumb); thumb = null; }
+    } else if (!on && thumb) {
+      thumb.parentNode.removeChild(thumb); thumb = null;
+      if (!alone) window.parent.postMessage({ type: "cond:thumb", off: true }, "*");
+    }
   }
   window.addEventListener("resize", function () { oneHand(!!cond.onehand && device.hand !== false); });
   document.addEventListener("pointermove", function (e) { if (thumb) aimThumb(e.clientX, e.clientY); }, true);

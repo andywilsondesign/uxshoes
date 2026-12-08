@@ -114,6 +114,8 @@
     D = doc(); api.set(["onehand"]); await wait(100);
     var th = D.querySelector(".k-thumb");
     check("One hand: a thumb appears", !!th);
+    var vt = stage.querySelector(".cond-thumb"), rainZ = 3;
+    check("One hand: the viewer draws the thumb above the screen's overlays", !!vt && +getComputedStyle(vt).zIndex > rainZ, vt ? "z-index " + getComputedStyle(vt).zIndex : "none");
     var W = fr.contentWindow, mv = function (x, y) { D.dispatchEvent(new W.PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y })); };
     mv(300, 600); var t1 = th.style.transform; mv(40, 100); var t2 = th.style.transform;
     check("One hand: the thumb follows the pointer", t1 !== t2, t1 + " → " + t2);
@@ -128,7 +130,7 @@
     check("One hand: a far tap waits for a regrip, then lands", mid === 0 && any === 1, "after 60 ms: " + mid + ", after 1 s: " + any);
     check("One hand: the phone slides in the hand on a regrip", regripped);
     api.set([]); await wait(100);
-    check("One hand: the thumb goes when turned off", !D.querySelector(".k-thumb"));
+    check("One hand: the thumb goes when turned off", !D.querySelector(".k-thumb") && !stage.querySelector(".cond-thumb"));
 
     /* combinations: kit conditions together all stay switched on */
     D = doc(); api.set(["gloves", "slow", "nosignal", "bigtext", "rain", "onehand"]); await wait(100);
