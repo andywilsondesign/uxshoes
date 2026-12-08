@@ -137,9 +137,9 @@
   var idx = $("#index") || document.body.insertBefore(h("div", { class: "index", id: "index" }), head.nextSibling);
   var main = $("#sections") || document.body.insertBefore(h("main", { id: "sections" }), idx.nextSibling);
   if (P.title) document.title = P.title + (P.subtitle ? " · " + P.subtitle : "");
-  /* a quiet credit, bottom left. UXS.credit = false removes it (MIT allows that), but we'd love you to keep it. */
-  if (F.credit !== false) document.body.appendChild(h("a", { class: "uxs-credit", href: "https://andywilsondesign.com", target: "_blank", rel: "noopener" },
-    'Made with UXShoes <span>by Andy Wilson Design</span>'));
+  /* a quiet credit: at the foot of each left panel and at the end of the index, never over content.
+     UXS.credit = false removes it (MIT allows that), but we'd love you to keep it. */
+  var CREDIT = F.credit === false ? "" : '<a class="uxs-credit" href="https://andywilsondesign.com" target="_blank" rel="noopener">Made with UXShoes <span>by Andy Wilson Design</span></a>';
 
   var sel = $("#jump"), vsel = $("#variant");
   sel.appendChild(h("option", { value: "index" }, esc(L.allScenarios)));
@@ -186,6 +186,7 @@
   });
   table.appendChild(tbody);
   idx.appendChild(table);
+  if (CREDIT) idx.insertAdjacentHTML("beforeend", '<div class="index-foot">' + CREDIT + "</div>");
   function filterBy(k) {
     if (!fsel) return;
     fsel.value = k; var shown = {};
@@ -242,7 +243,7 @@
     var sec = h("section", { class: "sec", id: s.id });
     var many = s.scenes.length > 1;
     sec.innerHTML =
-      '<div class="left">' + (s.panel || defaultPanel(s)).map(block).join("") + "</div>" +
+      '<div class="left"><div class="left-body">' + (s.panel || defaultPanel(s)).map(block).join("") + "</div>" + CREDIT + "</div>" +
       '<div class="stage' + (s.scenes.length ? "" : " noscene noscenes") + '">' +
         '<div class="scene"></div>' +
         '<button class="lip" type="button"></button>' +
