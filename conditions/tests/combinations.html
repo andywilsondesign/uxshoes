@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Conditions: combination test</title>
+<!-- Regression test for the Conditions module. Renders every visual condition alone and in every pair
+     on a fixed test card, with animations frozen, then records what each layer is doing.
+     Run by check_combinations.py, which screenshots this page and checks that, in every pair,
+     each condition still visibly changes the screen. Open it yourself to eyeball the grid. -->
+<link rel="stylesheet" href="../conditions.css">
+<style>
+  body { margin: 0; padding: 10px; font: 11px system-ui, sans-serif; background: #e9e7e2; }
+  .grid { display: grid; grid-template-columns: repeat(10, 196px); gap: 8px; }
+  .cell { position: relative; }
+  .cell h4 { margin: 0 0 3px; height: 26px; font-size: 10px; font-weight: 600; line-height: 1.25; overflow: hidden; }
+  .stage { position: relative; width: 196px; height: 312px; background: #7c8f6a; overflow: hidden; }
+  .frame { position: absolute; left: 8px; top: 6px; background: #1c1c1e; border-radius: 16px; padding: 6px; }
+  .screen { position: relative; width: 168px; height: 288px; overflow: hidden; border-radius: 10px; background: #fff; }
+  /* the test card */
+  .card { position: absolute; inset: 0; padding: 8px; font: 10px/1.3 system-ui, sans-serif; color: #1f2328; }
+  .card .bar { background: #1f2328; color: #fff; font-weight: 600; padding: 6px; margin: -8px -8px 8px; }
+  .card .sw { display: flex; height: 26px; margin: 6px 0; } .card .sw i { flex: 1; }
+  .card .t { font-size: 13px; font-weight: 600; margin: 6px 0 2px; }
+  .card .m { color: #9a9a9a; }
+  .card .btn { margin-top: 8px; background: #2f5d8a; color: #fff; border-radius: 8px; padding: 9px; text-align: center; font-weight: 600; }
+  .card .lines i { display: block; height: 4px; background: #1f2328; margin: 4px 0; } .card .lines i:nth-child(2) { width: 70%; }
+  .card .check { display: grid; grid-template-columns: repeat(8, 1fr); height: 20px; margin-top: 8px; }
+  .card .check i:nth-child(odd) { background: #000; }
+  /* test mode: hide the menu and toasts; freeze motion part-way so moving effects are visible */
+  .cond, .cond-cap { display: none !important; }
+  .stage * { animation-play-state: paused !important; animation-delay: -0.45s !important; }
+  .cond-glare { animation-delay: -3s !important; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<pre id="results" hidden></pre>
+<script src="../conditions.js"></script>
+<script src="../conditions-viewer.js"></script>
+<script>
+  /* visual conditions that act without a prototype or a timer */
+  var V = ["blur", "cataract", "protan", "deutan", "tritan", "mono", "glare", "rain", "motion", "nosignal"];
+  var colour = ["protan", "deutan", "tritan", "mono"];
+  var combos = [[]];
+  V.forEach(function (a) { combos.push([a]); });
+  V.forEach(function (a, i) { V.slice(i + 1).forEach(function (b) {
+    if (colour.indexOf(a) > -1 && colour.indexOf(b) > -1) return;   /* one colour at a time, by design */
+    combos.push([a, b]);
+  }); });
+  var card = '<div class="card"><div class="bar">Delivery</div>' +
+    '<div class="sw"><i style="background:#d93025"></i><i style="background:#f2a600"></i><i style="background:#1e8e3e"></i><i style="background:#1a73e8"></i><i style="background:#9334e6"></i></div>' +
+    '<div class="t">Parcel 1042</div><div class="lines"><i></i><i></i></div><div class="m">Pale grey help text</div>' +
+    '<div class="btn">Save delivery</div><div class="check">' + new Array(9).join("<i></i>") + "</div></div>";
+  var grid = document.getElementById("grid"), out = [];
+  combos.forEach(function (ids, n) {
+    var cell = document.createElement("div"); cell.className = "cell";
+    cell.innerHTML = "<h4>" + (n + 1) + ". " + (ids.length ? ids.join(" + ") : "none") + '</h4><div class="stage"><div class="frame"><div class="screen">' + card + "</div></div></div>";
+    grid.appendChild(cell);
+    var api = CONDITIONS_UI.attach(cell.querySelector(".stage"), { device: "phone" });
+    api.set(ids);
+    var scr = cell.querySelector(".screen"), fr = cell.querySelector(".frame");
+    /* structural checks: every active condition is doing something */
+    var fail = [];
+    var sf = scr.style.filter, ff = fr.style.filter, vis = function (c) { var l = scr.querySelector("." + c); return l && l.style.display === "block"; };
+    ids.forEach(function (c) {
+      var okc = {
+        blur: /blur/.test(sf), cataract: /sepia/.test(sf) && vis("cond-haze"),
+        protan: /cond-protan/.test(ff), deutan: /cond-deutan/.test(ff), tritan: /cond-tritan/.test(ff), mono: /cond-mono/.test(ff),
+        glare: /contrast\(0?\.8\)/.test(sf) && vis("cond-glare"), rain: vis("cond-rain"),
+        motion: fr.classList.contains("cond-moving"), nosignal: vis("cond-signal")
+      }[c];
+      if (!okc) fail.push(c);
+    });
+    if (ids.indexOf("blur") > -1 && ids.indexOf("cataract") > -1 && !/blur\(2\.2px\)/.test(sf)) fail.push("blur+cataract not combined");
+    var r = cell.querySelector(".stage").getBoundingClientRect();
+    out.push({ n: n + 1, ids: ids, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], structural: fail.length ? "FAIL " + fail.join(",") : "ok" });
+  });
+  document.getElementById("results").textContent = JSON.stringify(out);
+  document.body.setAttribute("data-results", JSON.stringify(out));
+</script>
+</body>
+</html>

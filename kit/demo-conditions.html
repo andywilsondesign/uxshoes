@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit demo: conditions test card</title>
+<!-- Kit demo, not a design. A test card for the Conditions menu: small and large targets,
+     colour-only and colour-plus-word status, a field, and a Save that goes through UXSKIT.save().
+     The log at the bottom shows what was actually pressed. Used by conditions/tests/. -->
+<link rel="stylesheet" href="proto-kit.css">
+<script src="proto-kit.js"></script>
+<style>
+  body { display: flex; flex-direction: column; height: 100%; }
+  .k-body { flex: 1; overflow: auto; display: grid; gap: 14px; align-content: start; }
+  .small { display: flex; gap: 6px; }
+  .small button { width: 26px; height: 26px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font-size: 12px; padding: 0; }
+  .dots { display: flex; gap: 14px; align-items: center; font-size: 13px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+  .r { background: #d93025; } .a { background: #f2a600; } .g { background: #1e8e3e; }
+  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .st { font-size: 13px; padding: 4px 10px; border-radius: 999px; color: #fff; }
+  .muted { color: #9a9a9a; font-size: 13px; }
+  input { font: inherit; padding: 10px 12px; border: 1px solid #ccc; border-radius: 10px; width: 100%; }
+  .log { font-size: 12px; color: #6b6f76; min-height: 34px; }
+  .sv { font-size: 13px; }
+  .k-bar { justify-content: space-between; }
+</style>
+</head>
+<body class="phone">
+  <div class="k-bar">Kit demo · test card <span class="k-sub" id="net">Online</span></div>
+  <div class="k-body">
+    <div>
+      <div class="muted">Small targets (26 px)</div>
+      <div class="small"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button></div>
+    </div>
+    <div>
+      <div class="muted">Colour only</div>
+      <div class="dots"><span class="dot r"></span><span class="dot a"></span><span class="dot g"></span></div>
+    </div>
+    <div>
+      <div class="muted">Colour and word</div>
+      <div class="chip-row"><span class="st r">Overdue</span><span class="st a">Due soon</span><span class="st g">Done</span></div>
+    </div>
+    <p style="margin:0">Leave the parcel at the door, then take a photo of it in place.</p>
+    <p class="muted" style="margin:0">Pale grey help text is the first thing glare takes away.</p>
+    <input id="code" placeholder="Parcel code">
+    <button class="k-btn" id="save">Save delivery</button>
+    <button class="k-btn k-ghost" id="del">Delete delivery</button>
+    <div class="sv" id="sv"></div>
+    <div class="log" id="log">Pressed: nothing yet</div>
+  </div>
+<script>
+  var log = document.getElementById("log"), sv = document.getElementById("sv");
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button, input"); if (!t) return;
+    log.textContent = "Pressed: " + (t.textContent.trim() || t.placeholder || t.id) + " at " + new Date().toLocaleTimeString("en-GB");
+  });
+  document.getElementById("save").onclick = function () {
+    sv.textContent = "Saving…";
+    UXSKIT.save().then(function () { sv.textContent = "Saved."; }, function (e) { sv.textContent = "Not saved: " + e.message + ". Kept on this phone."; });
+  };
+  document.getElementById("del").onclick = function () { sv.textContent = "Deleted (no undo)."; };
+  document.addEventListener("uxskit:conditions", function () { document.getElementById("net").textContent = UXSKIT.online ? "Online" : "No signal"; });
+</script>
+</body>
+</html>

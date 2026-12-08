@@ -1,0 +1,68 @@
+/* Conditions: menu, caption and visual effects. Reusable; nothing project-specific. */
+
+/* ---- menu ---- */
+.cond { position: absolute; right: 16px; bottom: 14px; z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.cond-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #1f2328; cursor: pointer;
+  display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.25); position: relative; }
+.cond-btn svg { width: 26px; height: 26px; }
+.cond-btn .n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #2f5d8a; color: #fff; font-size: 11px; display: none; place-items: center; padding: 0 4px; }
+.cond.has-on .cond-btn .n { display: grid; }
+.cond-panel { display: none; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.94);
+  box-shadow: 0 10px 30px rgba(0,0,0,.28); max-height: 70vh; overflow: auto; transform-origin: bottom right; animation: cond-pop .18s ease-out; }
+.cond.open .cond-panel { display: flex; }
+@keyframes cond-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+.cond-group h6 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b6f76; }
+.cond-chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
+.cond-chip { border: 1px solid #d8d6d0; background: #fff; color: #1f2328; border-radius: 999px; padding: 6px 11px; cursor: pointer; font: inherit; }
+.cond-chip[aria-pressed="true"] { background: #1f2328; color: #fff; border-color: #1f2328; }
+.cond-chip:focus-visible, .cond-btn:focus-visible { outline: 3px solid #2f5d8a; outline-offset: 2px; }
+.cond-off { align-self: flex-start; border: 0; background: none; color: #2f5d8a; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+
+/* ---- caption: the design need ---- */
+.cond-cap { position: absolute; left: 16px; top: 14px; z-index: 4; display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+  pointer-events: none; max-width: min(300px, 28%); }
+.cond-cap div { background: rgba(20,22,26,.84); color: #fff; padding: 8px 12px; border-radius: 10px; font: 13px/1.4 system-ui, -apple-system, sans-serif;
+  animation: cond-in .25s ease-out; transition: opacity .4s ease, transform .4s ease; }
+.cond-cap div.out { opacity: 0; transform: translateY(-6px); }
+@keyframes cond-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.cond-cap b { font-weight: 600; }
+.cond-cap i { opacity: .75; }
+
+/* ---- overlays on the screen ---- */
+.cond-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: none; }
+.cond-glare { mix-blend-mode: screen; }   /* drawn and moved by glareEngine in conditions-viewer.js */
+.cond-haze { background: radial-gradient(circle at 50% 45%, rgba(255,248,225,.18), rgba(255,244,214,.42)); }
+.cond-rain { background-repeat: repeat; }
+
+/* no signal: a status pill at the top of the screen */
+.cond-signal { bottom: auto; height: 0; }
+.cond-signal span { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: #b3261e; color: #fff; font: 600 11px/1 system-ui, sans-serif;
+  padding: 5px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
+/* interruption: an incoming call takes the screen */
+.cond-call { z-index: 6; pointer-events: auto; background: linear-gradient(#2b3038, #15181d); color: #fff; font-family: system-ui, -apple-system, sans-serif; }
+.cond-call-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 30%; gap: 8px; }
+.cond-call .who { font-size: 26px; font-weight: 300; }
+.cond-call .num { font-size: 15px; opacity: .7; }
+.cond-call .acts { position: absolute; bottom: 12%; left: 0; right: 0; display: flex; justify-content: space-around; }
+.cond-call .acts button { width: 72px; height: 72px; border-radius: 50%; border: 0; color: #fff; font: 600 12px system-ui, sans-serif; cursor: pointer; }
+.cond-call .acts [data-a="no"] { background: #d93025; }
+.cond-call .acts [data-a="yes"] { background: #1e8e3e; }
+.cond-call.ringing .cond-call-card { animation: cond-ring 1.2s ease-in-out infinite; }
+@keyframes cond-ring { 0%, 100% { transform: none; } 50% { transform: scale(1.015); } }
+
+/* ---- device motion (vehicle) ---- */
+@keyframes cond-bob {
+  0% { transform: translate(0, 0) rotate(0); } 12% { transform: translate(-6px, 9px) rotate(-.8deg); }
+  25% { transform: translate(4px, -5px) rotate(.5deg); } 37% { transform: translate(-3px, 14px) rotate(-.4deg); }
+  50% { transform: translate(7px, 2px) rotate(.9deg); } 62% { transform: translate(-5px, -8px) rotate(-.3deg); }
+  75% { transform: translate(3px, 11px) rotate(.6deg); } 87% { transform: translate(-7px, 0) rotate(-.7deg); }
+  100% { transform: translate(0, 0) rotate(0); } }
+.cond-moving { animation: cond-bob 1.7s ease-in-out infinite; }
+@keyframes cond-regrip { 0% { transform: none; } 35% { transform: translate(-4px, 26px) rotate(-2.5deg); } 70% { transform: translate(2px, 8px) rotate(.8deg); } 100% { transform: none; } }
+.cond-regrip { animation: cond-regrip .65s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cond-moving { animation-duration: 6s; }
+  .cond-panel { animation: none; }
+}

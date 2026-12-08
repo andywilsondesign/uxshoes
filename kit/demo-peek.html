@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit demo: see-through camera</title>
+<!-- Kit demo, not a design. Shows how a prototype opens a see-through window onto the scene.
+     Use: UXSKIT.peek(true) and give the window class "k-peek"; every other element needs its own background. -->
+<link rel="stylesheet" href="proto-kit.css">
+<script src="proto-kit.js"></script>
+<style>
+  body { display: flex; flex-direction: column; height: 100%; }
+  .k-bar { background: #1f2328; color: #fff; border: 0; }
+  .viewfinder { position: relative; flex: 1; }
+  .viewfinder i { position: absolute; width: 44px; height: 44px; border: 4px solid #fff; }
+  .viewfinder i:nth-of-type(1) { left: 60px; top: 150px; border-right: 0; border-bottom: 0; }
+  .viewfinder i:nth-of-type(2) { right: 60px; top: 150px; border-left: 0; border-bottom: 0; }
+  .viewfinder i:nth-of-type(3) { left: 60px; bottom: 150px; border-right: 0; border-top: 0; }
+  .viewfinder i:nth-of-type(4) { right: 60px; bottom: 150px; border-left: 0; border-top: 0; }
+  .hint { position: absolute; left: 0; right: 0; top: 16px; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .tray { background: #fff; padding: 16px; display: grid; gap: 10px; }
+  .tray .k-btn { min-height: 48px; }
+</style>
+</head>
+<body class="phone">
+  <div class="k-bar">Kit demo · see-through camera</div>
+  <div class="viewfinder k-peek"><div class="hint">The scene shows through here</div><i></i><i></i><i></i><i></i></div>
+  <div class="tray">
+    <button class="k-btn" id="toggle">Close the camera</button>
+    <button class="k-btn k-ghost">Type the code instead</button>
+  </div>
+<script>
+  var on = true;
+  UXSKIT.peek(true);
+  document.getElementById("toggle").onclick = function () {
+    on = !on; UXSKIT.peek(on);
+    this.textContent = on ? "Close the camera" : "Open the camera";
+  };
+</script>
+</body>
+</html>

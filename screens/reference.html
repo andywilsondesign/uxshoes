@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference</title>
+<!-- Reference screen: how it works today, as images. The viewer passes everything in the hash:
+     #{"label": "...", "note": "...", "items": [{ "img": url, "cap": "...", "masks": [[left%, top%, w%, h%]] }]} -->
+<link rel="stylesheet" href="../kit/proto-kit.css">
+<script src="../kit/proto-kit.js"></script>
+<style>
+  body { background: #e8e6e2; overflow: hidden; }
+  .wrap { position: absolute; inset: 0 0 40px 0; display: grid; place-items: start center; }
+  body.web .wrap { place-items: center; }
+  .shot { position: relative; max-width: 100%; max-height: 100%; }
+  .shot img { display: block; max-width: 100%; max-height: calc(100vh - 40px); }
+  .mask { position: absolute; background: #9a9a9a; border-radius: 2px; }
+  .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; background: #1f2328; color: #fff; font-size: 13px; }
+  .cap b { font-weight: 600; }
+  .cap .src { opacity: .6; margin-left: auto; white-space: nowrap; }
+  .cap button { border: 0; background: rgba(255,255,255,.15); color: #fff; border-radius: 6px; width: 26px; height: 26px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap"><div class="shot" id="shot"><img id="img" alt=""></div></div>
+<div class="cap"><b id="lb"></b><span id="c"></span><span class="src" id="n"></span></div>
+<script>
+  var p = new URLSearchParams(location.search);
+  document.body.className = p.get("device") === "laptop" ? "web" : "phone";
+  var data = {}; try { data = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (_) {}
+  var list = data.items || [];
+  document.getElementById("lb").textContent = data.label || "Reference";
+  var i = 0;
+  function show() {
+    var it = list[i]; if (!it) return;
+    var img = document.getElementById("img"), shot = document.getElementById("shot");
+    img.src = it.img;
+    img.alt = (data.label || "Reference") + ": " + it.cap;
+    shot.querySelectorAll(".mask").forEach(function (m) { m.remove(); });
+    (it.masks || []).forEach(function (m) {
+      var d = document.createElement("div"); d.className = "mask";
+      d.style.left = m[0] + "%"; d.style.top = m[1] + "%"; d.style.width = m[2] + "%"; d.style.height = m[3] + "%";
+      shot.appendChild(d);
+    });
+    document.getElementById("c").textContent = "· " + it.cap;
+    var n = document.getElementById("n");
+    n.innerHTML = list.length > 1 ? '<button id="pv">‹</button> ' + (i + 1) + "/" + list.length + ' <button id="nx">›</button>' : (data.note || "");
+    if (list.length > 1) {
+      document.getElementById("pv").onclick = function () { i = (i - 1 + list.length) % list.length; show(); };
+      document.getElementById("nx").onclick = function () { i = (i + 1) % list.length; show(); };
+    }
+  }
+  show();
+</script>
+</body>
+</html>

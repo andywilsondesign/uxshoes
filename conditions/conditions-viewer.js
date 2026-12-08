@@ -1,0 +1,259 @@
+/* Conditions: the menu and the viewer-side effects. Reusable; nothing project-specific.
+   Use: CONDITIONS_UI.attach(stageEl, { device: "phone", screen: ".screen", frame: ".frame", resize: fn })
+     resize(size|null) is called for "Small phone"; the host redraws the screen at that size.
+   The prototype's kit receives { type: "cond:set", on: [ids] } for touch, text and device effects,
+   and asks for the current set with { type: "cond:hello" } when it loads.
+
+   Layering follows the path light takes, so combinations behave like the real thing:
+     the world on the screen (glare, rain)  →  the eye's optics (blur, cataract)  →  the retina (colour vision).
+   Glare and rain sit inside the screen; optics is a filter on the screen; colour is a filter on the frame around it.
+   So colour deficiency acts on what the cataract has already done: "No colour" removes the cataract's
+   yellow tint, as it would, but its blur and lost contrast stay. */
+(function () {
+  var C = window.CONDITIONS;
+  if (!C) return;
+
+  /* Colour vision deficiency: Machado, Oliveira & Fernandes (2009), severity 1.0, in linear RGB.
+     "mono" keeps luminance only (Rec. 709 weights). Approximations. */
+  var M = {
+    protan: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+    deutan: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
+    tritan: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900],
+    mono:   [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722]
+  };
+  var OPTICS = {
+    blur: "blur(1.9px)",
+    cataract: "blur(1.3px) sepia(.38) contrast(.7) brightness(1.06)",
+    both: "blur(2.2px) sepia(.38) contrast(.68) brightness(1.06)"
+  };
+  function defs() {
+    if (document.getElementById("cond-defs")) return;
+    var f = Object.keys(M).map(function (k) {
+      var m = M[k], v = [m[0], m[1], m[2], 0, 0, m[3], m[4], m[5], 0, 0, m[6], m[7], m[8], 0, 0, 0, 0, 0, 1, 0].join(" ");
+      return '<filter id="cond-' + k + '" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="' + v + '"/></filter>';
+    }).join("");
+    var d = document.createElement("div");
+    d.innerHTML = '<svg id="cond-defs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>' + f + "</defs></svg>";
+    document.body.appendChild(d.firstChild);
+  }
+
+  /* Rain: a fixed scatter of drops, drawn once as an SVG tile. */
+  var rainTile = (function () {
+    var s = 7, rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }, out = "";
+    for (var i = 0; i < 34; i++) {
+      var x = rnd() * 360, y = rnd() * 400, r = 3 + rnd() * 9, ry = r * (1 + rnd() * .5);
+      out += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + r.toFixed(1) + '" ry="' + ry.toFixed(1) + '" fill="rgba(210,225,235,.22)" stroke="rgba(255,255,255,.55)" stroke-width="1"/>' +
+             '<ellipse cx="' + (x - r * .35).toFixed(1) + '" cy="' + (y - ry * .4).toFixed(1) + '" rx="' + (r * .25).toFixed(1) + '" ry="' + (r * .18).toFixed(1) + '" fill="rgba(255,255,255,.8)"/>';
+      if (rnd() > .7) out += '<path d="M' + x.toFixed(1) + " " + (y + ry).toFixed(1) + " q 2 " + (14 + rnd() * 30).toFixed(0) + ' 0 ' + (30 + rnd() * 50).toFixed(0) + '" stroke="rgba(255,255,255,.35)" stroke-width="' + (r * .5).toFixed(1) + '" fill="none" stroke-linecap="round"/>';
+    }
+    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="400">' + out + "</svg>") + '")';
+  })();
+
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="10.2"/><circle cx="12" cy="6.6" r="1.3" fill="currentColor" stroke="none"/>' +
+    '<path d="M6.8 9.4c3.4 1 7 1 10.4 0M12 10.2v4.2M12 14.4l-2.6 4.4M12 14.4l2.6 4.4"/></svg>';
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  var byId = {}; C.list.forEach(function (c) { byId[c.id] = c; });
+
+  /* Sun glare that you work around. The hotspot drifts on its own. Where the pointer rests (where you are
+     trying to look), the glare thins after a short delay, to a partial view, never fully clear, and the
+     hotspot slides away from it, as if you tilted the phone. Moving quickly loses the view again.
+     The flat loss of contrast across the screen stays: that part you can't tilt away. */
+  function glareEngine(stage, screen, layer) {
+    var raf = 0, t0 = 0, last = 0, P = null, seen = null, reveal = 0, hot = null, speed = 0;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function local(cx, cy) {
+      var r = screen.getBoundingClientRect(), k = r.width / (screen.offsetWidth || 1) || 1;
+      var x = (cx - r.left) / k, y = (cy - r.top) / k;
+      return x < 0 || y < 0 || x > screen.offsetWidth || y > screen.offsetHeight ? null : { x: x, y: y };
+    }
+    function look(x, y) {
+      var n = x == null ? null : { x: x, y: y };
+      if (n && P) speed = Math.max(speed, Math.hypot(n.x - P.x, n.y - P.y));
+      P = n;
+    }
+    stage.addEventListener("pointermove", function (e) { if (raf) { var p = local(e.clientX, e.clientY); look(p && p.x, p && p.y); } });
+    stage.addEventListener("pointerleave", function () { P = null; });
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      var W = screen.offsetWidth, H = screen.offsetHeight, dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
+      var t = still ? 4 : (now - t0) / 1000;
+      var wx = W * (.5 + .3 * Math.sin(t * .23)), wy = H * (.36 + .22 * Math.sin(t * .14 + 1));
+      if (!hot) hot = { x: wx, y: wy };
+      /* where you're looking: follows the pointer with a lag; clarity builds while it rests */
+      if (P) { seen = seen ? { x: seen.x + (P.x - seen.x) * .06, y: seen.y + (P.y - seen.y) * .06 } : { x: P.x, y: P.y }; }
+      var target = P ? 1 : 0;
+      reveal += (target - reveal) * (target > reveal ? dt / 1.1 : dt / .5);
+      reveal = Math.max(0, reveal - Math.min(.4, speed * .006)); speed *= .5;
+      /* tilting: the hotspot is pushed off the point you're reading */
+      var tx = wx, ty = wy, R = W * .65;
+      if (seen && reveal > .02) {
+        var dx = wx - seen.x, dy = wy - seen.y, d = Math.hypot(dx, dy) || 1;
+        if (d < R) { var push = (R - d) * 1.3 * reveal; if (d < 2) { dx = 1; dy = -1; d = 1.41; } tx += dx / d * push; ty += dy / d * push; }
+      }
+      hot.x += (tx - hot.x) * .045; hot.y += (ty - hot.y) * .045;
+      var c = Math.round(W * .07), h1 = Math.round(W * .2), h2 = Math.round(W * .38), h3 = Math.round(W * .62);
+      layer.style.background =
+        "radial-gradient(circle at " + hot.x.toFixed(0) + "px " + hot.y.toFixed(0) + "px, #fff 0 " + c + "px, rgba(255,252,240,.85) " + h1 + "px, rgba(255,251,238,.38) " + h2 + "px, rgba(255,251,238,0) " + h3 + "px)," +
+        "linear-gradient(118deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.4) 46%, rgba(255,255,255,.1) 50%, rgba(255,255,255,0) 56%), rgba(255,253,246,.16)";
+      layer.style.backgroundSize = "100% 100%, 260% 260%, auto";
+      layer.style.backgroundPosition = "0 0, " + (40 + (hot.x / W - .5) * 60).toFixed(1) + "% " + (40 + (hot.y / H - .5) * 60).toFixed(1) + "%, 0 0";
+      var m = "none";
+      if (seen && reveal > .01) {
+        var a = (1 - .72 * reveal).toFixed(2), r1 = Math.round(W * .13), r2 = Math.round(W * .34);
+        m = "radial-gradient(circle at " + seen.x.toFixed(0) + "px " + seen.y.toFixed(0) + "px, rgba(0,0,0," + a + ") " + r1 + "px, #000 " + r2 + "px)";
+      }
+      layer.style.webkitMaskImage = layer.style.maskImage = m;
+    }
+    return {
+      look: function (x, y) { if (raf) look(x, y); },
+      run: function (go) {
+        if (go && !raf) { t0 = performance.now(); last = 0; hot = seen = P = null; reveal = 0; raf = requestAnimationFrame(frame); frame(t0); }
+        if (!go && raf) { cancelAnimationFrame(raf); raf = 0; }
+      }
+    };
+  }
+
+  function attach(stage, opt) {
+    opt = opt || {};
+    defs();
+    var device = opt.device || "phone";
+    var screen = stage.querySelector(opt.screen || ".screen");
+    var frame = stage.querySelector(opt.frame || ".frame");
+    var on = {};
+
+    /* layers inside the screen, above the page */
+    var L = {};
+    [["haze", "cond-haze"], ["glare", "cond-glare"], ["rain", "cond-rain"], ["signal", "cond-signal"], ["call", "cond-call"]].forEach(function (p) {
+      L[p[0]] = el("div", "cond-layer " + p[1]); screen.appendChild(L[p[0]]);
+    });
+    L.rain.style.backgroundImage = rainTile;
+    var glare = glareEngine(stage, screen, L.glare);
+    L.signal.innerHTML = "<span>No signal</span>";
+
+    /* menu */
+    var box = el("div", "cond"), panel = el("div", "cond-panel"), btn = el("button", "cond-btn", ICON + '<span class="n"></span>');
+    btn.type = "button"; btn.title = "See it through someone else's situation"; btn.setAttribute("aria-label", "Conditions"); btn.setAttribute("aria-expanded", "false");
+    var ready = C.list.filter(function (c) { return c.status === "ready" && c.devices.indexOf(device) > -1; });
+    C.groups.forEach(function (g) {
+      var items = ready.filter(function (c) { return c.group === g.id; });
+      if (!items.length) return;
+      var grp = el("div", "cond-group", "<h6>" + g.name + "</h6>"), chips = el("div", "cond-chips");
+      items.forEach(function (c) {
+        var b = el("button", "cond-chip", c.name); b.type = "button"; b.title = c.need;
+        b.setAttribute("aria-pressed", "false"); b.setAttribute("data-c", c.id);
+        b.addEventListener("click", function () {
+          var to = !on[c.id];
+          if (to && g.only) items.forEach(function (o) { delete on[o.id]; });
+          if (to) on[c.id] = true; else delete on[c.id];
+          apply();
+          if (to) toast(c); else untoast(c.id);
+        });
+        chips.appendChild(b);
+      });
+      grp.appendChild(chips); panel.appendChild(grp);
+    });
+    var off = el("button", "cond-off", "Turn all off"); off.type = "button";
+    off.addEventListener("click", function () { on = {}; apply(); cap.innerHTML = ""; });
+    panel.appendChild(off);
+    box.appendChild(panel); box.appendChild(btn); stage.appendChild(box);
+    btn.addEventListener("click", function () {
+      var o = !box.classList.contains("open"); box.classList.toggle("open", o); btn.setAttribute("aria-expanded", String(o));
+    });
+    document.addEventListener("click", function (e) {
+      if (!box.contains(e.target)) { box.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
+    });
+
+    /* toasts: the design need, shown for a few seconds when a condition is turned on */
+    var cap = el("div", "cond-cap"); cap.setAttribute("role", "status"); stage.appendChild(cap);
+    function toast(c, text) {
+      untoast(c.id);
+      var t = el("div", "", text || ("<b>" + c.name + ".</b> " + c.need + (c.approx ? " <i>An approximation.</i>" : "")));
+      t.setAttribute("data-c", c.id); cap.appendChild(t);
+      while (cap.children.length > 3) cap.removeChild(cap.firstChild);
+      t._timer = setTimeout(function () { t.classList.add("out"); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 400); }, 6500);
+    }
+    function untoast(id) {
+      Array.prototype.slice.call(cap.children).forEach(function (t) { if (t.getAttribute("data-c") === id) { clearTimeout(t._timer); cap.removeChild(t); } });
+    }
+
+    /* interruption: a call arrives; answering it can restart the app */
+    var callTimer = null, callStage = 0;
+    function iframe() { return screen.querySelector("iframe"); }
+    function scheduleCall(ms) { clearTimeout(callTimer); callTimer = setTimeout(showCall, ms); }
+    function showCall() {
+      if (!on.interrupt) return;
+      L.call.innerHTML = '<div class="cond-call-card"><div class="who">Incoming call</div><div class="num">Mobile</div>' +
+        '<div class="acts"><button type="button" data-a="no">Decline</button><button type="button" data-a="yes">Answer</button></div></div>';
+      L.call.className = "cond-layer cond-call ringing"; L.call.style.display = "block"; callStage = 1;
+    }
+    L.call.addEventListener("click", function (e) {
+      var a = e.target.getAttribute && e.target.getAttribute("data-a");
+      if (a === "no") { L.call.style.display = "none"; scheduleCall(45000); }
+      if (a === "yes") {
+        L.call.className = "cond-layer cond-call oncall";
+        L.call.innerHTML = '<div class="cond-call-card"><div class="who">On a call</div><div class="num">0:0<span>4</span></div></div>';
+        callStage = 2;
+        setTimeout(function () {
+          if (!on.interrupt) return;
+          L.call.style.display = "none"; callStage = 0;
+          var fr = iframe(); if (fr) fr.src = fr.src;
+          toast(byId.interrupt, "<b>Back from the call.</b> The phone closed the app to save memory, so it started again. Did the work survive?");
+          scheduleCall(45000);
+        }, 4500);
+      }
+    });
+
+    /* resend the set when the prototype (re)loads */
+    window.addEventListener("message", function (e) {
+      var fr = iframe();
+      if (!fr || e.source !== fr.contentWindow || !e.data) return;
+      if (e.data.type === "cond:hello") send();
+      if (e.data.type === "cond:look") glare.look(e.data.out ? null : e.data.x, e.data.y);
+      if (e.data.type === "cond:regrip" && frame) {      /* the phone slides down in the hand, then settles */
+        frame.classList.remove("cond-regrip"); void frame.offsetWidth; frame.classList.add("cond-regrip");
+        setTimeout(function () { frame.classList.remove("cond-regrip"); }, 700);
+      }
+    });
+    function send() {
+      var fr = iframe();
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "cond:set", on: Object.keys(on) }, "*");
+    }
+
+    function apply() {
+      /* optics on the screen, colour on the frame (see the note at the top) */
+      var optics = on.blur && on.cataract ? OPTICS.both : on.cataract ? OPTICS.cataract : on.blur ? OPTICS.blur : "";
+      var f = [optics]; if (on.glare) f.push("contrast(.8) brightness(1.08)");
+      screen.style.filter = f.join(" ").trim();
+      var col = ["protan", "deutan", "tritan", "mono"].filter(function (k) { return on[k]; })[0];
+      if (frame) frame.style.filter = col ? "url(#cond-" + col + ")" : "";
+      L.glare.style.display = on.glare ? "block" : "none";
+      glare.run(!!on.glare);
+      L.haze.style.display = on.cataract ? "block" : "none";
+      L.rain.style.display = on.rain ? "block" : "none";
+      L.signal.style.display = on.nosignal ? "block" : "none";
+      if (frame) frame.classList.toggle("cond-moving", !!on.motion);
+      if (opt.resize) {
+        var want = on.small ? byId.small.size : null;
+        if ((want && !stage._condSmall) || (!want && stage._condSmall)) { stage._condSmall = !!want; opt.resize(want); }
+      }
+      if (on.interrupt && !callTimer && !callStage) scheduleCall(2500);
+      if (!on.interrupt) { clearTimeout(callTimer); callTimer = null; callStage = 0; L.call.style.display = "none"; }
+
+      var ids = Object.keys(on);
+      panel.querySelectorAll(".cond-chip").forEach(function (b) { b.setAttribute("aria-pressed", String(!!on[b.getAttribute("data-c")])); });
+      box.classList.toggle("has-on", ids.length > 0);
+      btn.querySelector(".n").textContent = ids.length || "";
+      send();
+      if (opt.onChange) opt.onChange(ids);
+    }
+    return {
+      set: function (ids) { on = {}; (ids || []).forEach(function (i) { on[i] = true; }); apply(); },
+      get: function () { return Object.keys(on); },
+      reapply: apply
+    };
+  }
+
+  window.CONDITIONS_UI = { attach: attach, layers: { optics: OPTICS, colour: M } };
+})();

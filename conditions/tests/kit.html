@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Conditions: kit and device tests</title>
+<!-- Functional tests for the touch, device and interruption conditions. Loads the kit test card
+     (../../kit/demo-conditions.html) in a phone stage, runs scripted taps and timers, and records
+     pass or fail in data-results. Run by run_tests.py (needs --allow-file-access-from-files). -->
+<link rel="stylesheet" href="../conditions.css">
+<style>
+  body { margin: 0; font: 12px system-ui, sans-serif; }
+  .stage { position: relative; width: 420px; height: 820px; background: #7c8f6a; }
+  .frame { position: absolute; left: 20px; top: 20px; background: #1c1c1e; border-radius: 40px; padding: 14px; }
+  .screen { position: relative; width: 360px; height: 760px; overflow: hidden; border-radius: 28px; background: #fff; }
+  .screen iframe { border: 0; width: 100%; height: 100%; display: block; position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame"><div class="screen"><iframe src="../../kit/demo-conditions.html"></iframe></div></div></div>
+<script src="../conditions.js"></script>
+<script src="../conditions-viewer.js"></script>
+<script>
+(function () {
+  var stage = document.querySelector(".stage"), screen = stage.querySelector(".screen"), fr = screen.querySelector("iframe");
+  var api = CONDITIONS_UI.attach(stage, { device: "phone", resize: function (s) {
+    screen.style.width = (s ? s.w : 360) + "px"; screen.style.height = (s ? s.h : 760) + "px"; } });
+  var R = [], loads = 0;
+  fr.addEventListener("load", function () { loads++; });
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function doc() { return fr.contentDocument; }
+  function check(name, ok, detail) { R.push({ name: name, ok: !!ok, detail: detail || "" }); }
+  function tap(el, dx, dy) {           /* a user tap at the element's centre (detail 1 = by pointer) */
+    var r = el.getBoundingClientRect(), x = r.left + r.width / 2 + (dx || 0), y = r.top + r.height / 2 + (dy || 0);
+    el.dispatchEvent(new (fr.contentWindow.MouseEvent)("click", { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
+  }
+  function hitRate(target, n) {         /* tap a target n times; how often does it get the click? */
+    var got = 0, other = 0, none = 0, D = doc();
+    var count = function (e) { if (!e.__kit) return; if (e.target === target) got++; else other++; };
+    D.addEventListener("click", count, true);
+    for (var i = 0; i < n; i++) tap(target);
+    D.removeEventListener("click", count, true);
+    none = n - got - other;
+    return { hit: got / n, other: other / n, none: none / n };
+  }
+
+  async function run() {
+    await wait(800);
+    var D = doc(), small = D.querySelectorAll(".small button")[3], save = D.getElementById("save");
+
+    /* baseline: no conditions, taps land */
+    api.set([]); await wait(50);
+    var c0 = 0, f0 = function () { c0++; }; small.addEventListener("click", f0); tap(small); small.removeEventListener("click", f0);
+    check("No conditions: a tap lands on its target", c0 === 1);
+
+    /* imprecise touch */
+    api.set(["fat"]); await wait(50);
+    var hs = hitRate(small, 200), hb = hitRate(save, 200);
+    check("Imprecise touch: small targets often missed", hs.hit < 0.85 && hs.other > 0.1, "26 px target hit " + Math.round(hs.hit * 100) + "%");
+    check("Imprecise touch: big button mostly hit", hb.hit > 0.9, "Save button hit " + Math.round(hb.hit * 100) + "%");
+
+    /* gloves */
+    api.set(["gloves"]); await wait(50);
+    var hg = hitRate(save, 300);
+    check("Gloves: some taps don't register", hg.none > 0.2 && hg.none < 0.5, Math.round(hg.none * 100) + "% of taps ignored");
+    var hgs = hitRate(small, 200);
+    check("Gloves: small targets worse than imprecise touch", hgs.hit < hs.hit, "26 px target hit " + Math.round(hgs.hit * 100) + "%");
+
+    /* slow phone */
+    api.set(["slow"]); await wait(50);
+    var late = 0, fl = function () { late++; }; small.addEventListener("click", fl);
+    tap(small); var at0 = late; await wait(2000); var at2 = late; small.removeEventListener("click", fl);
+    check("Slow phone: tap answers late, not at once", at0 === 0 && at2 === 1, "after 0 s: " + at0 + ", after 2 s: " + at2);
+    var twice = 0, ft = function () { twice++; }; save.addEventListener("click", ft);
+    tap(save); tap(save); await wait(2000); save.removeEventListener("click", ft);
+    check("Slow phone: tapping twice runs twice (shows the need for protection)", twice === 2);
+
+    /* no signal */
+    api.set(["nosignal"]); await wait(50);
+    var pill = screen.querySelector(".cond-signal");
+    check("No signal: indicator shown", pill.style.display === "block");
+    check("No signal: kit reports offline", fr.contentWindow.UXSKIT.online === false);
+    D.getElementById("sv").textContent = ""; save.click(); await wait(6500);
+    check("No signal: save fails after a wait", /Not saved/.test(D.getElementById("sv").textContent), D.getElementById("sv").textContent);
+
+    /* large text */
+    var p = D.querySelector(".k-body p"), before = parseFloat(fr.contentWindow.getComputedStyle(p).fontSize);
+    api.set(["bigtext"]); await wait(50);
+    var big = parseFloat(fr.contentWindow.getComputedStyle(p).fontSize);
+    api.set([]); await wait(50);
+    var back = parseFloat(fr.contentWindow.getComputedStyle(p).fontSize);
+    check("Large text: text doubles, then returns", Math.abs(big - 2 * before) < 0.5 && Math.abs(back - before) < 0.5, before + " → " + big + " → " + back + " px");
+
+    /* small phone */
+    api.set(["small"]); await wait(50);
+    check("Small phone: screen becomes 320 × 568", screen.style.width === "320px" && screen.style.height === "568px");
+    api.set([]); await wait(50);
+    check("Small phone: screen returns to 360 × 760", screen.style.width === "360px");
+
+    /* rain: stray taps */
+    var log = D.getElementById("log"); log.textContent = "Pressed: nothing yet";
+    api.set(["rain"]); await wait(13000);
+    check("Rain: something gets pressed by itself", !/nothing yet/.test(log.textContent), log.textContent);
+    api.set([]); await wait(50);
+
+    /* interrupted: call, answer, app restarts */
+    var loads0 = loads; api.set(["interrupt"]); await wait(3000);
+    var call = screen.querySelector(".cond-call");
+    check("Interrupted: a call takes the screen", call.style.display === "block");
+    call.querySelector('[data-a="yes"]').click(); await wait(5500);
+    check("Interrupted: after the call the app restarts", loads > loads0 && call.style.display === "none", "page loads: " + loads0 + " → " + loads);
+    api.set([]); await wait(900);
+
+    /* one hand free: thumb follows the pointer; far corner needs a regrip */
+    D = doc(); api.set(["onehand"]); await wait(100);
+    var th = D.querySelector(".k-thumb");
+    check("One hand: a thumb appears", !!th);
+    var W = fr.contentWindow, mv = function (x, y) { D.dispatchEvent(new W.PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y })); };
+    mv(300, 600); var t1 = th.style.transform; mv(40, 100); var t2 = th.style.transform;
+    check("One hand: the thumb follows the pointer", t1 !== t2, t1 + " → " + t2);
+    check("One hand: the top-left corner is out of reach", W.UXSKIT.reach(30, 80).zone === "out" && W.UXSKIT.reach(200, 560).zone === "easy");
+    var sv3 = D.getElementById("save"), n3 = 0, f3 = function () { n3++; }; sv3.addEventListener("click", f3);
+    tap(sv3); var easy = n3; sv3.removeEventListener("click", f3);
+    check("One hand: a tap in easy reach lands at once", easy === 1);
+    var any = 0, fa = function (e) { if (e.__kit) any++; }; D.addEventListener("click", fa, true);
+    var far = D.querySelectorAll(".small button")[0]; tap(far); await wait(60);
+    var mid = any, regripped = stage.querySelector(".frame").classList.contains("cond-regrip");
+    await wait(900); D.removeEventListener("click", fa, true);
+    check("One hand: a far tap waits for a regrip, then lands", mid === 0 && any === 1, "after 60 ms: " + mid + ", after 1 s: " + any);
+    check("One hand: the phone slides in the hand on a regrip", regripped);
+    api.set([]); await wait(100);
+    check("One hand: the thumb goes when turned off", !D.querySelector(".k-thumb"));
+
+    /* combinations: kit conditions together all stay switched on */
+    D = doc(); api.set(["gloves", "slow", "nosignal", "bigtext", "rain", "onehand"]); await wait(100);
+    var h = D.documentElement.className;
+    check("Combined: gloves, slow, no signal, large text, rain and one hand all active together",
+      ["gloves", "slow", "nosignal", "bigtext", "rain", "onehand"].every(function (k) { return h.indexOf("k-c-" + k) > -1; }), h);
+    var sv2 = D.getElementById("save"), got2 = 0, fg = function () { got2++; }; sv2.addEventListener("click", fg);
+    for (var i = 0; i < 40; i++) tap(sv2);
+    await wait(2000); sv2.removeEventListener("click", fg);
+    check("Combined: gloves and slow phone together still deliver some taps, late", got2 > 10 && got2 < 40, got2 + " of 40 arrived");
+    api.set([]);
+
+    document.body.setAttribute("data-results", JSON.stringify(R));
+  }
+  run().catch(function (e) { R.push({ name: "Test run crashed", ok: false, detail: String(e) }); document.body.setAttribute("data-results", JSON.stringify(R)); });
+})();
+</script>
+</body>
+</html>
