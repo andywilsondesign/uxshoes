@@ -159,18 +159,18 @@ Decided against: a strength setting, ordering by relevance, and an undersized-ta
 | Hearing: alerts in a noisy street | — | Needs sound or vibration cues in prototypes first |
 | Low light or night | viewer | If a job needs it |
 
-### One hand free: how the hand works (rebuilt 8 Dec)
+### One hand free: how the thumb works
 
-The aim is to make reach felt as effort, not drawn as a crude hand or a heat map.
+The aim is to make reach felt as effort, not drawn as a crude hand or a heat map. (Jointed and fully drawn hands were tried on 8 Dec and dropped: the more real they looked, the stranger they felt.)
 
 - **Phone only, held upright.** Sideways, or on a tablet, people use both hands, so the condition isn't offered there.
-- **A line drawing of a hand:** black outline, solid white, so it hides what's under it as a real hand does. The thumb reaches over the screen, the palm sits off the bottom right, and four fingertips curl round the left edge. The viewer draws it over the frame so it overlaps the device; the kit works out the thumb.
-- **The thumb follows the pointer.** It has three jointed bones, solved by inverse kinematics (a few passes per move), with one smooth outline drawn round them. Reaching far straightens it; close in, it folds at its joints. It never stretches.
+- **A thumb, not a hand:** one rounded shape with a nail, solid white with a black outline. It comes in from the lower-right edge, where a right hand grips, and hides what's under it, as a real thumb does. The kit draws it inside the prototype, because only the prototype knows where the pointer is.
+- **It follows the pointer,** pivoting from its base and stretching towards wherever you point.
 - **Reach has three zones:**
   - **easy:** taps land normally;
   - **stretch:** taps land less accurately;
-  - **out of reach** (the far top corner): the thumb stops short and the other hand's index finger comes in. A tap there waits about 0.65 s, the time it takes to bring the other hand in, then lands.
+  - **out of reach** (the far top corner): the thumb stops short. A tap there makes the phone slide down in the hand and settle, which takes about 0.65 s, then the tap lands.
 
-  People feel the cost of a top-corner button as time and a second hand, without being told.
+  People feel the cost of a top-corner button as time and wobble, without being told.
 - **Numbers are assumptions, not measurements.** The pivot sits just off the lower-right edge, at 82% of the screen height. Easy reach is up to 0.85 × the screen width, stretch up to 1.15 ×. Check them against Hoober's work before relying on them.
 - **Later, if useful:** a left-hand switch, and a faint reach arc.

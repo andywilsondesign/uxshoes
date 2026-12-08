@@ -348,36 +348,11 @@
       if (!fr || e.source !== fr.contentWindow || !e.data) return;
       if (e.data.type === "cond:hello") send();
       if (e.data.type === "cond:look") { glare.look(e.data.out ? null : e.data.x, e.data.y); eyes.look(e.data.out ? null : e.data.x, e.data.y); }
-      if (e.data.type === "cond:thumb") drawHand(e.data);
       if (e.data.type === "cond:regrip" && frame) {      /* the phone slides down in the hand, then settles */
         frame.classList.remove("cond-regrip"); void frame.offsetWidth; frame.classList.add("cond-regrip");
         setTimeout(function () { frame.classList.remove("cond-regrip"); }, 700);
       }
     });
-    /* one hand free: the hand holding the phone, as a line drawing in the frame's coordinates, so it overlaps the bezel
-       and moves with the device. The kit sends the thumb (and, out of reach, the other hand's finger) as outlines in
-       screen px; the palm and the fingertips round the left edge are placed from the frame's size. */
-    var handEl = null;
-    function drawHand(m) {
-      if (m.off || !on.onehand || !frame) { if (handEl) { handEl.parentNode.removeChild(handEl); handEl = null; } return; }
-      if (!handEl) { handEl = document.createElementNS("http://www.w3.org/2000/svg", "svg"); handEl.setAttribute("class", "cond-hand"); handEl.setAttribute("aria-hidden", "true"); frame.appendChild(handEl); }
-      var ox = screen.offsetLeft, oy = screen.offsetTop, fw = frame.offsetWidth, fh = frame.offsetHeight, r = function (n) { return n.toFixed(1); };
-      /* fingertips curling round the left edge, top to bottom, each overlapping the one above */
-      var tips = [.5, .585, .665, .74].map(function (f, i) {   /* short capsules, tilted a little, tips on the bezel */
-        var y = fh * f, h = [48, 50, 46, 38][i], x1 = -h * .75, x2 = 14 - h / 2, y1 = y + h * .35, k = h / 2 * 1.33;
-        return '<path class="k-ink" d="M' + r(x1) + " " + r(y1 - h / 2) + " L" + r(x2) + " " + r(y - h / 2) + " C" + r(x2 + k) + " " + r(y - h / 2) + " " + r(x2 + k) + " " + r(y + h / 2) + " " + r(x2) + " " + r(y + h / 2) +
-          " L" + r(x1) + " " + r(y1 + h / 2) + " C" + r(x1 - k) + " " + r(y1 + h / 2) + " " + r(x1 - k) + " " + r(y1 - h / 2) + " " + r(x1) + " " + r(y1 - h / 2) + ' Z"/>';
-      }).join("");
-      /* the palm: from where the thumb leaves the edge, out past the right side and down off the bottom */
-      var by = fh * .7;
-      var palm = '<path class="k-ink" d="M' + r(fw - 10) + " " + r(by) + " C" + r(fw + 50) + " " + r(by - 20) + " " + r(fw + 90) + " " + r(by + 60) + " " + r(fw + 96) + " " + r(by + 150) +
-        " L" + r(fw + 130) + " " + r(fh + 320) + " L" + r(fw - 170) + " " + r(fh + 320) + " C" + r(fw - 160) + " " + r(fh + 150) + " " + r(fw - 120) + " " + r(fh + 40) + " " + r(fw - 40) + " " + r(fh - 10) + ' Z"/>';
-      var g = '<g transform="translate(' + r(ox) + " " + r(oy) + ')"><path class="k-ink" d="' + m.thumb + '"/><path class="k-crease" d="' + m.crease + '"/>' +
-        (m.other ? '<path class="k-ink k-other" d="' + m.other + '"/><path class="k-crease" d="' + m.otherCrease + '"/>' : "") + "</g>";
-      handEl.setAttribute("data-tip", r(m.tip[0]) + "," + r(m.tip[1]));
-      handEl.setAttribute("data-zone", m.zone || "");
-      handEl.innerHTML = tips + palm + g;
-    }
     function send() {
       var fr = iframe();
       if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "cond:set", on: Object.keys(on), device: { name: device, input: input, hand: hand } }, "*");
@@ -398,7 +373,6 @@
       rain.run(!!on.rain && seenNow);
       L.signal.style.display = on.nosignal ? "block" : "none";
       if (frame) frame.classList.toggle("cond-moving", !!on.motion);
-      if (!on.onehand) drawHand({ off: true });
       stage.classList.toggle("cond-offscreen", !seenNow);
       if (opt.resize) {
         var want = on.small ? byId.small.size : null;

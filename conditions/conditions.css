@@ -88,13 +88,6 @@
 .cond-moving { animation: cond-bob 1.7s ease-in-out infinite; }
 @keyframes cond-regrip { 0% { transform: none; } 35% { transform: translate(-4px, 26px) rotate(-2.5deg); } 70% { transform: translate(2px, 8px) rotate(.8deg); } 100% { transform: none; } }
 .cond-regrip { animation: cond-regrip .65s ease-in-out; }
-/* one hand free: the hand holding the phone, drawn by conditions-viewer.js as a line drawing (black outline, solid white).
-   The thumb reaches over the screen; the palm sits off the bottom right; fingertips curl round the left edge.
-   Out of reach, the other hand's index finger comes in. Phone only, held upright. */
-.device .frame { position: relative; }
-.cond-hand { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 5; }
-.cond-hand .k-ink { fill: #fff; stroke: #141414; stroke-width: 3; stroke-linejoin: round; }
-.cond-hand .k-crease { fill: none; stroke: #141414; stroke-width: 2.2; stroke-linecap: round; }
 
 @media (prefers-reduced-motion: reduce) {
   .cond-moving { animation-duration: 6s; }

@@ -66,7 +66,7 @@ The viewer and screens talk through `postMessage`, because a double-clicked page
 | `cond:hello` | screen → viewer | The kit has loaded; send the conditions |
 | `cond:set` `{ on, device }` | viewer → screen | The conditions that are on, and the device's input and hand |
 | `cond:look` `{ x, y }` or `{ out: true }` | screen → viewer | Where the pointer is, for gaze-following conditions (glare, macular degeneration, glaucoma, retinopathy) |
-| `cond:thumb` `{ thumb, crease, other, otherCrease, tip, zone }` or `{ off: true }` | screen → viewer | One hand: the thumb (and, out of reach, the other hand) as outlines in screen px, for the viewer to draw with the palm and fingers |
+| `cond:regrip` | screen → viewer | One hand: the phone slides in the hand to reach the far corner |
 | `uxs:markup` `{ on }` | viewer → screen | Outline elements with `data-decision` |
 
 ## The layering rule

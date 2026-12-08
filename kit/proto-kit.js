@@ -83,106 +83,40 @@
       t = document.elementFromPoint(x, y) || t;
     }
     var delay = slow ? 700 + rnd() * 1000 : 0;
-    if (oh && oh.zone === "out") delay += 650;   /* time to bring the other hand in */
+    if (oh && oh.zone === "out") { delay += 650; regrip(); }
     if (delay) setTimeout(function () { fire(t, x, y); }, delay); else fire(t, x, y);
   }, true);
 
   /* one hand free: a thumb that follows the pointer. Its reach is a tunable assumption, not a measurement:
-     pivot just off the lower right edge; easy within 0.85 × screen width, a stretch to 1.15 ×, beyond that the other hand. */
+     pivot just off the lower right edge; easy within 0.85 × screen width, a stretch to 1.15 ×, beyond that a regrip. */
   var thumb = null, thumbAim = null;
   function reach(x, y) {
     var W = innerWidth, H = innerHeight, px = W + 10, py = H * 0.82, d = Math.hypot(x - px, y - py);
     var rc = 0.85 * W, rm = 1.15 * W;
     return { d: d, px: px, py: py, rc: rc, rm: rm, zone: d <= rc ? "easy" : d <= rm ? "stretch" : "out" };
   }
-  /* The thumb has three bones (metacarpal, from off the edge; proximal; distal) and bends at its two joints
-     to put its tip on the pointer: reaching far it straightens, close in it folds, as a real thumb does.
-     Solved by cyclic coordinate descent, a few passes per move. Drawn as one smooth outline round the bones
-     (a line drawing: black outline, solid white), so it reads as a thumb, not a skeleton.
-     Out of reach, the thumb stops short and the other hand's index finger comes in to tap.
-     In the viewer, the viewer draws these outlines with the palm and fingers round the phone; alone, the kit draws them.
-     Phone only, held upright: sideways or on a tablet, people use both hands. */
-  var BONES = [.46, .31, .23], FLEX = [-70, 8];   /* share of the full reach; joint limits in degrees (negative curls in) */
-  var joints = [0, -20, -20];                      /* base angle (absolute), then the two joint bends, in degrees */
-  function chain(px, py, R) {
-    var pts = [[px, py]], a = 0;
-    for (var k = 0; k < 3; k++) { a += joints[k]; var r = a * Math.PI / 180, L = BONES[k] * R, p = pts[k]; pts.push([p[0] + L * Math.cos(r), p[1] + L * Math.sin(r)]); }
-    return pts;
-  }
-  var f1 = function (n) { return n.toFixed(1); };
-  /* a smooth outline round a centre line: widths at each point, a rounded tip at the end */
-  function outline(P, W) {
-    var n = P.length, N = [], L = [], R = [], i;
-    for (i = 0; i < n; i++) {
-      var a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
-      N.push([-dy / m, dx / m]);
-      L.push([P[i][0] + N[i][0] * W[i] / 2, P[i][1] + N[i][1] * W[i] / 2]); R.push([P[i][0] - N[i][0] * W[i] / 2, P[i][1] - N[i][1] * W[i] / 2]);
-    }
-    var smooth = function (Q) {   /* Catmull-Rom through Q, as cubic curves */
-      var s = "";
-      for (var j = 0; j < Q.length - 1; j++) {
-        var q0 = Q[Math.max(0, j - 1)], q1 = Q[j], q2 = Q[j + 1], q3 = Q[Math.min(Q.length - 1, j + 2)];
-        s += " C" + f1(q1[0] + (q2[0] - q0[0]) / 6) + " " + f1(q1[1] + (q2[1] - q0[1]) / 6) + " " + f1(q2[0] - (q3[0] - q1[0]) / 6) + " " + f1(q2[1] - (q3[1] - q1[1]) / 6) + " " + f1(q2[0]) + " " + f1(q2[1]);
-      }
-      return s;
-    };
-    var t = [N[n - 1][1], -N[n - 1][0]], r = W[n - 1] / 2 * 1.33;   /* forward at the tip */
-    var a1 = R[n - 1], a2 = L[n - 1];
-    return "M" + f1(R[0][0]) + " " + f1(R[0][1]) + smooth(R) +
-      " C" + f1(a1[0] + t[0] * r) + " " + f1(a1[1] + t[1] * r) + " " + f1(a2[0] + t[0] * r) + " " + f1(a2[1] + t[1] * r) + " " + f1(a2[0]) + " " + f1(a2[1]) +
-      smooth(L.slice().reverse()) + " Z";
-  }
-  function along(a, b, d) { var m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (b[0] - a[0]) / m * d, a[1] + (b[1] - a[1]) / m * d]; }
-  function handShapes(p, x, y, zone) {
-    var root = along(p[0], p[1], -70);
-    var thumbD = outline([root, p[0], p[1], p[2], p[3]], [118, 94, 80, 70, 62]);
-    var dir = [p[3][0] - p[2][0], p[3][1] - p[2][1]], m = Math.hypot(dir[0], dir[1]) || 1, nx = -dir[1] / m, ny = dir[0] / m;
-    var crease = "M" + f1(p[2][0] + nx * 10) + " " + f1(p[2][1] + ny * 10) + " Q" + f1(p[2][0] + nx * 22 + dir[0] / m * 6) + " " + f1(p[2][1] + ny * 22 + dir[1] / m * 6) + " " + f1(p[2][0] + nx * 30) + " " + f1(p[2][1] + ny * 30);
-    var other = null, otherCrease = null;
-    if (zone === "out") {   /* the other hand's index finger, from below left, its tip on the pointer */
-      var W = innerWidth, H = innerHeight, from = [Math.min(x, W * .3) - W * .35, H + W * .25], tip = [x, y];
-      /* one smooth outline from the fingertip back through the knuckle, widening into the back of the hand, off the edge */
-      var P = [900, 470, 330, 200, 100, 24].map(function (o) { return along(tip, from, o); });
-      other = outline(P, [200, 170, 72, 62, 57, 52]);
-      var dx = from[0] - tip[0], dy = from[1] - tip[1], dm = Math.hypot(dx, dy) || 1, sx = -dy / dm, sy = dx / dm;
-      otherCrease = [360, 400].map(function (o) {   /* the curled fingers' knuckles, on the hand's far side */
-        var c = along(tip, from, o); return "M" + f1(c[0] - sx * 40) + " " + f1(c[1] - sy * 40) + " Q" + f1(c[0] - sx * 62 - dx / dm * 10) + " " + f1(c[1] - sy * 62 - dy / dm * 10) + " " + f1(c[0] - sx * 80) + " " + f1(c[1] - sy * 80);
-      }).join(" ") + " M" + f1(P[4][0] - sx * 8) + " " + f1(P[4][1] - sy * 8) + " q" + f1(sx * 12) + " " + f1(sy * 12) + " " + f1(sx * 22 + dx / dm * 2) + " " + f1(sy * 22 + dy / dm * 2);
-    }
-    return { thumb: thumbD, crease: crease, other: other, otherCrease: otherCrease, tip: p[3] };
-  }
+  /* The thumb: one rounded shape that pivots from its base and stretches towards the pointer. A drawing, not
+     anatomy: solid white with a black outline and a nail, so it's plainly a thumb and hides what's under it.
+     Phone only, held upright: sideways, or on a tablet, people use both hands. */
   function aimThumb(x, y) {
     if (!thumb) return;
     thumbAim = [x, y];
-    var r = reach(x, y), R = r.rm, p, k, n;
-    if (joints[0] === 0) joints[0] = Math.atan2(y - r.py, x - r.px) * 180 / Math.PI;
-    for (n = 0; n < 8; n++) for (k = 2; k >= 0; k--) {
-      p = chain(r.px, r.py, R);
-      var j = p[k], tip = p[3];
-      var d = (Math.atan2(y - j[1], x - j[0]) - Math.atan2(tip[1] - j[1], tip[0] - j[0])) * 180 / Math.PI;
-      d = ((d + 540) % 360) - 180;
-      joints[k] += d * .7;
-      if (k > 0) joints[k] = Math.max(FLEX[0], Math.min(FLEX[1], joints[k]));
-    }
-    p = chain(r.px, r.py, R);
-    var h = handShapes(p, x, y, r.zone);
-    thumb.setAttribute("data-tip", f1(p[3][0]) + "," + f1(p[3][1]));
-    thumb.setAttribute("class", "k-thumb k-" + r.zone);
-    if (!alone) window.parent.postMessage({ type: "cond:thumb", thumb: h.thumb, crease: h.crease, other: h.other, otherCrease: h.otherCrease, tip: h.tip, zone: r.zone }, "*");
-    else thumb.innerHTML = '<path class="k-ink" d="' + h.thumb + '"/><path class="k-crease" d="' + h.crease + '"/>' + (h.other ? '<path class="k-ink" d="' + h.other + '"/><path class="k-crease" d="' + h.otherCrease + '"/>' : "");
+    var r = reach(x, y), dx = x - r.px, dy = y - r.py, L = Math.min(r.d, r.rm) + 22;
+    var a = Math.atan2(dx, -dy) * 180 / Math.PI;
+    thumb.style.height = L + "px";
+    thumb.style.left = (r.px - 42) + "px"; thumb.style.top = (r.py - L) + "px";
+    thumb.style.transform = "rotate(" + a.toFixed(1) + "deg)";
+    thumb.className = "k-thumb k-" + r.zone + (thumb.classList.contains("k-regrip") ? " k-regrip" : "");
   }
   function restThumb() { aimThumb(innerWidth * 0.58, innerHeight * 0.72); }
   var upright = function () { return innerHeight >= innerWidth && (!device.name || device.name === "phone"); };
   function oneHand(on) {
     on = on && upright();
     if (on && !thumb) {
-      thumb = document.createElementNS("http://www.w3.org/2000/svg", "svg"); thumb.setAttribute("class", "k-thumb"); thumb.setAttribute("aria-hidden", "true");
-      joints = [0, -20, -20];
+      thumb = document.createElement("div"); thumb.className = "k-thumb"; thumb.setAttribute("aria-hidden", "true");
+      thumb.innerHTML = "<i></i>";
       document.documentElement.appendChild(thumb); restThumb();
-    } else if (!on && thumb) {
-      thumb.parentNode.removeChild(thumb); thumb = null;
-      if (!alone) window.parent.postMessage({ type: "cond:thumb", off: true }, "*");
-    }
+    } else if (!on && thumb) { thumb.parentNode.removeChild(thumb); thumb = null; }
   }
   window.addEventListener("resize", function () { oneHand(!!cond.onehand && device.hand !== false); });
   document.addEventListener("pointermove", function (e) { if (thumb) aimThumb(e.clientX, e.clientY); }, true);
@@ -196,6 +130,10 @@
   document.documentElement.addEventListener("mouseleave", function () {
     if (gazing()) window.parent.postMessage({ type: "cond:look", out: true }, "*");
   });
+  function regrip() {
+    if (thumb) { thumb.classList.add("k-regrip"); setTimeout(function () { if (thumb) thumb.classList.remove("k-regrip"); }, 650); }
+    if (!alone) window.parent.postMessage({ type: "cond:regrip" }, "*");
+  }
   UXSKIT.reach = reach;
 
   /* rain: drops press things by themselves */
