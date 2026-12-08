@@ -17,7 +17,7 @@ Part of UXShoes. Reusable on its own: nothing project-specific lives in this fol
 | Vision | Blurred vision, Cataracts | Any device |
 | Colour | Red-weak, Green-weak, Blue-weak, No colour | Any device |
 | Surroundings | Sun glare | Any device |
-| | Rain on screen (drops, and stray presses) | Touch devices |
+| | Rain on screen (drops land, trickle and dry, lensing what's under them; stray presses) | Touch devices |
 | | In a vehicle | Phone, tablet, watch |
 | Hands and touch | Imprecise touch, Gloves on | Touch devices |
 | | One hand free (thumb reach) | Handheld: phone, tablet |

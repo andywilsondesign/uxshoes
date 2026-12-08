@@ -6,7 +6,7 @@
 
    Layering follows the path light takes, so combinations behave like the real thing:
      the world on the screen (glare, rain)  →  the eye's optics (blur, cataract)  →  the retina (colour vision).
-   Glare and rain sit inside the screen; optics is a filter on the screen; colour is a filter on the frame around it.
+   Glare and rain sit inside the screen (rain lenses what is under it with backdrop-filter); optics is a filter on the screen; colour is a filter on the frame around it.
    So colour deficiency acts on what the cataract has already done: "No colour" removes the cataract's
    yellow tint, as it would, but its blur and lost contrast stay. */
 (function () {
@@ -37,17 +37,57 @@
     document.body.appendChild(d.firstChild);
   }
 
-  /* Rain: a fixed scatter of drops, drawn once as an SVG tile. */
-  var rainTile = (function () {
-    var s = 7, rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }, out = "";
-    for (var i = 0; i < 34; i++) {
-      var x = rnd() * 360, y = rnd() * 400, r = 3 + rnd() * 9, ry = r * (1 + rnd() * .5);
-      out += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + r.toFixed(1) + '" ry="' + ry.toFixed(1) + '" fill="rgba(210,225,235,.22)" stroke="rgba(255,255,255,.55)" stroke-width="1"/>' +
-             '<ellipse cx="' + (x - r * .35).toFixed(1) + '" cy="' + (y - ry * .4).toFixed(1) + '" rx="' + (r * .25).toFixed(1) + '" ry="' + (r * .18).toFixed(1) + '" fill="rgba(255,255,255,.8)"/>';
-      if (rnd() > .7) out += '<path d="M' + x.toFixed(1) + " " + (y + ry).toFixed(1) + " q 2 " + (14 + rnd() * 30).toFixed(0) + ' 0 ' + (30 + rnd() * 50).toFixed(0) + '" stroke="rgba(255,255,255,.35)" stroke-width="' + (r * .5).toFixed(1) + '" fill="none" stroke-linecap="round"/>';
+  /* Rain on the glass, as one layer. Drops land, sit, then either evaporate or (the bigger ones) trickle
+     down, leaving small beads that fade. Each drop is a lens: it blurs, brightens and over-saturates whatever
+     is under it, with a faint rainbow rim, so it reads on light and dark content alike. Reduced motion:
+     drops still come and go, but nothing trickles. */
+  function rainEngine(layer) {
+    var drops = [], raf = 0, running = false, last = 0, nextSpawn = 0;
+    var still = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    function size() { return { W: layer.clientWidth || 360, H: layer.clientHeight || 760 }; }
+    function spawn(t, settled) {
+      var z = size(), r = 3 + Math.pow(Math.random(), 1.4) * 14, life = 2500 + Math.random() * 7000;
+      var e = el("div", "cond-drop"); layer.appendChild(e);
+      drops.push({ e: e, x: Math.random() * z.W, y: Math.random() * z.H * .9, r: r, life: life,
+        born: settled ? t - Math.random() * life * .6 - 200 : t,
+        slide: !still && r > 7 && Math.random() < .6, vy: 0, ph: Math.random() * 9, lastBead: null });
     }
-    return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="400">' + out + "</svg>") + '")';
-  })();
+    function bead(d) {   /* the wet streak a trickle leaves, with now and then a small bead that stays a while */
+      var round = Math.random() < .12, r = round ? Math.max(1.5, d.r * (.2 + Math.random() * .15)) : d.r * .42;
+      var w = 2 * r, h = round ? w : d.r * 1.6;
+      var b = el("div", "cond-drop " + (round ? "cond-bead" : "cond-streak"));
+      b.style.cssText = "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;transform:translate(" + (d.x - r).toFixed(1) + "px," + (d.y - d.r - h).toFixed(1) + "px)";
+      layer.appendChild(b); setTimeout(function () { b.remove(); }, round ? 4200 : 1800);
+    }
+    function frame(t) {
+      if (!running) return;
+      var z = size(), dt = Math.min(50, last ? t - last : 16); last = t;
+      if (t > nextSpawn && drops.length < 30) { spawn(t); nextSpawn = t + 220 + Math.random() * 520; }
+      drops = drops.filter(function (d) {
+        var age = t - d.born, sc = 1, op = 1;
+        if (age < 180) sc = .35 + .65 * age / 180;                       /* lands */
+        if (d.slide && age > d.life * .45) {                              /* gathers, then trickles */
+          d.vy = Math.min(d.vy + dt * .0007, .28) * (Math.random() < .03 ? .2 : 1);   /* catches now and then */
+          d.y += d.vy * dt; d.x += Math.sin(d.y / 26 + d.ph) * .22;
+          if (d.y - d.lastBead > d.r * .9 || d.lastBead == null) { bead(d); d.lastBead = d.y; d.r *= .985; }
+          if (d.y - d.r > z.H || d.r < 3) { d.e.remove(); return false; }
+        } else if (!d.slide && age > d.life) {                            /* evaporates */
+          var k = (age - d.life) / 1600; if (k >= 1) { d.e.remove(); return false; }
+          sc = 1 - .45 * k; op = 1 - k;
+        }
+        var w = 2 * d.r, h = 2 * d.r * (d.vy > .03 ? 1.3 : 1.08);
+        d.e.style.cssText = "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;opacity:" + op.toFixed(2) +
+          ";transform:translate(" + (d.x - d.r).toFixed(1) + "px," + (d.y - h / 2).toFixed(1) + "px) scale(" + sc.toFixed(2) + ")";
+        return true;
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    return { run: function (on) {
+      if (on === running) return; running = on;
+      if (on) { var t = performance.now(); for (var i = 0; i < 22; i++) spawn(t, true); last = 0; nextSpawn = t + 300; raf = requestAnimationFrame(frame); }
+      else { cancelAnimationFrame(raf); drops = []; layer.innerHTML = ""; }
+    } };
+  }
 
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="10.2"/><circle cx="12" cy="6.6" r="1.3" fill="currentColor" stroke="none"/>' +
@@ -131,7 +171,7 @@
     [["haze", "cond-haze"], ["glare", "cond-glare"], ["rain", "cond-rain"], ["signal", "cond-signal"], ["call", "cond-call"]].forEach(function (p) {
       L[p[0]] = el("div", "cond-layer " + p[1]); screen.appendChild(L[p[0]]);
     });
-    L.rain.style.backgroundImage = rainTile;
+    var rain = rainEngine(L.rain);
     var glare = glareEngine(stage, screen, L.glare);
     L.signal.innerHTML = "<span>No signal</span>";
 
@@ -249,6 +289,7 @@
       glare.run(!!on.glare);
       L.haze.style.display = on.cataract ? "block" : "none";
       L.rain.style.display = on.rain ? "block" : "none";
+      rain.run(!!on.rain);
       L.signal.style.display = on.nosignal ? "block" : "none";
       if (frame) frame.classList.toggle("cond-moving", !!on.motion);
       if (opt.resize) {

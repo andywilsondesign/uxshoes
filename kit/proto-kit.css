@@ -29,6 +29,8 @@ html.k-alone body { margin: 24px auto; box-shadow: 0 10px 40px rgba(0,0,0,.18); 
 html.k-alone body.phone { width: 360px; height: 760px; border-radius: 28px; overflow: hidden; }
 html.k-alone body.web { width: 1280px; height: 800px; overflow: hidden; }
 html.k-alone body.tablet { width: 820px; height: 1180px; border-radius: 18px; overflow: hidden; }
+html.k-alone.k-landscape body.phone { width: 760px; height: 360px; }
+html.k-alone.k-landscape body.tablet { width: 1180px; height: 820px; }
 html.k-alone body.watch { width: 198px; height: 242px; border-radius: 40px; overflow: hidden; }
 .k-alone-note { position: fixed; top: 6px; left: 0; right: 0; text-align: center; font: 12px system-ui, sans-serif; color: #6b6f76; }
 

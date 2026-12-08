@@ -38,7 +38,23 @@
 .cond-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: none; }
 .cond-glare { mix-blend-mode: screen; }   /* drawn and moved by glareEngine in conditions-viewer.js */
 .cond-haze { background: radial-gradient(circle at 50% 45%, rgba(255,248,225,.18), rgba(255,244,214,.42)); }
-.cond-rain { background-repeat: repeat; }
+.cond-rain { overflow: hidden; }
+/* a drop is clear water over the screen: it softens and over-saturates what is behind (the colour fringing
+   you see through drops on a real screen), with a thin neutral edge and a small highlight, so it reads on
+   light and dark content alike */
+.cond-drop { position: absolute; left: 0; top: 0; border-radius: 50% 50% 47% 53% / 52% 52% 48% 48%; will-change: transform;
+  -webkit-backdrop-filter: blur(1px) saturate(1.9) contrast(1.06) brightness(1.03); backdrop-filter: blur(1px) saturate(1.9) contrast(1.06) brightness(1.03);
+  background: radial-gradient(ellipse at 32% 26%, rgba(255,255,255,.5) 0 4%, rgba(255,255,255,0) 9%);
+  box-shadow: inset 0 0 0 1px rgba(140,140,140,.22), inset 0 -2px 3px rgba(0,0,0,.08), inset 0 2px 3px rgba(255,255,255,.12); }
+.cond-drop::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: .12;
+  background: conic-gradient(from 200deg, #ff6b6b, #ffd36b, #8affa0, #6bd5ff, #b48cff, #ff6b6b);
+  -webkit-mask: radial-gradient(closest-side, transparent 60%, #000 85%, transparent 100%); mask: radial-gradient(closest-side, transparent 60%, #000 85%, transparent 100%); }
+.cond-bead { animation: cond-fade 4.2s ease-in forwards; }
+.cond-bead::after { opacity: .08; }
+.cond-streak { border-radius: 40%; background: none; box-shadow: inset 0 0 0 .5px rgba(140,140,140,.12); animation: cond-fade 1.8s ease-out forwards;
+  -webkit-backdrop-filter: blur(.6px) saturate(1.5); backdrop-filter: blur(.6px) saturate(1.5); }
+.cond-streak::after { display: none; }
+@keyframes cond-fade { from { opacity: .85; } to { opacity: 0; } }
 
 /* no signal: a status pill at the top of the screen */
 .cond-signal { bottom: auto; height: 0; }

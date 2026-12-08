@@ -18,6 +18,11 @@
   window.UXSKIT = {
     alone: alone,
     scene: function (id) { if (!alone) window.parent.postMessage({ type: "uxs:scene", scene: id }, "*"); },
+    /* Turn the phone or tablet, when the design needs it (a wide table, a signature). "landscape" or "portrait". */
+    orientation: function (o) {
+      document.documentElement.classList.toggle("k-landscape", o === "landscape");
+      if (!alone) window.parent.postMessage({ type: "uxs:orientation", orientation: o }, "*");
+    },
     /* Look through the phone at the scene: for scanning a code or photographing the box. */
     peek: function (on) {
       document.documentElement.classList.toggle("k-peeking", !!on);

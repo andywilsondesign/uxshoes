@@ -24,7 +24,7 @@ window.UXS = {
       ] },
     { id: "drive", group: "road", name: "Get to the next stop", device: "watch", people: ["courier"], conditions: ["motion"],
       summary: "Glance at the next stop without picking up the phone." },
-    { id: "sign", group: "road", name: "Sign for it", device: "tablet", people: ["customer", "courier"],
+    { id: "sign", group: "road", name: "Sign for it", device: "tablet", orientation: "landscape", people: ["customer", "courier"],
       summary: "Hand the tablet over to sign, then get it back." },
     { id: "plan", group: "office", name: "Plan tomorrow's rounds", device: "laptop", people: ["planner"],
       summary: "Split tomorrow's parcels into rounds before the vans load." },

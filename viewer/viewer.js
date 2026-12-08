@@ -5,8 +5,8 @@
    UXS.project   { title, subtitle, indexTitle, intro }        intro may hold simple HTML
    UXS.people    { key: { name, note } }                        optional: who scenarios are for
    UXS.groups    [ { id, name } ]                               optional: headings on the index
-   UXS.scenarios [ { id, group, name, summary, people: [keys], device, scenes: [ids], conditions: [ids],
-                     variants: [ { name, src, status } ], panel: [blocks] } ]
+   UXS.scenarios [ { id, group, name, summary, people: [keys], device, orientation, scenes: [ids], conditions: [ids],
+                     variants: [ { name, src, status, orientation } ], panel: [blocks] } ]
    UXS.scenes    { id: { label, tint } }    UXS.sceneFile(id) -> image path
    UXS.devices   { phone: { w, h, label }, ... }
    UXS.references { scenarioId: [ { img, cap, masks } ] }  + UXS.referenceBase: how it works today, as images
@@ -51,10 +51,11 @@
      hand      true for devices held in the hand (one-handed reach, the phone sliding in the hand)
      kit       the body class prototypes use for density: phone, tablet, watch or web
      maxScale  largest zoom when fitting (handhelds are shown no bigger than life; the watch a little bigger)
-     fullBleed in full screen, the screen fills the window with no frame */
+     fullBleed in full screen, the screen fills the window with no frame
+     rotates   can be turned to landscape (see orientation below) */
   var DEVICE_DEFAULTS = {
-    phone:   { w: 360,  h: 760,  label: "Phone",   frame: "phone",   input: "touch",   hand: true,  kit: "phone",  maxScale: 1 },
-    tablet:  { w: 820,  h: 1180, label: "Tablet",  frame: "tablet",  input: "touch",   hand: true,  kit: "tablet", maxScale: 1 },
+    phone:   { w: 360,  h: 760,  label: "Phone",   frame: "phone",   input: "touch",   hand: true,  kit: "phone",  maxScale: 1, rotates: true },
+    tablet:  { w: 820,  h: 1180, label: "Tablet",  frame: "tablet",  input: "touch",   hand: true,  kit: "tablet", maxScale: 1, rotates: true },
     watch:   { w: 198,  h: 242,  label: "Watch",   frame: "watch",   input: "touch",   hand: false, kit: "watch",  maxScale: 1.8 },
     laptop:  { w: 1280, h: 800,  label: "Laptop",  frame: "laptop",  input: "pointer", hand: false, kit: "web",    base: true, fullBleed: true },
     desktop: { w: 1440, h: 900,  label: "Desktop", frame: "desktop", input: "pointer", hand: false, kit: "web",    base: true, fullBleed: true }
@@ -67,7 +68,19 @@
     d.frame = d.frame || k; d.input = d.input || "touch"; d.kit = d.kit || (d.input === "pointer" ? "web" : "phone");
     DEVICES[k] = d;
   });
-  var dev = function (s) { return DEVICES[s.device] || DEVICES.phone; };
+  /* orientation: "portrait" (default) or "landscape", on the scenario, on a variant, or asked for by the
+     prototype (UXSKIT.orientation). There's no rotate button: a design turns the device only when it needs to.
+     Only devices with rotates: true turn (phone, tablet). */
+  var orient = function (s) {
+    var o = s.opts && s.opts[s.k]; return s.orientNow || (o && o.orientation) || s.orientation || "portrait";
+  };
+  var turned = function (s, d) { return orient(s) === "landscape" && d.rotates; };
+  var swap = function (z) { return { w: z.h, h: z.w }; };
+  var dev = function (s) {
+    var d = DEVICES[s.device] || DEVICES.phone;
+    if (!turned(s, d)) return d;
+    var t = {}, x; for (x in d) t[x] = d[x]; t.w = d.h; t.h = d.w; return t;
+  };
   var sceneFile = F.sceneFile || function (id) { return "scenes/" + id + ".jpg"; };
   var byId = {}; S.forEach(function (s, i) { s.n = i; byId[s.id] = s; s.people = s.people || []; s.scenes = s.scenes || []; s.device = s.device || "phone"; });
 
@@ -319,9 +332,9 @@
   }
   function setOption(s, k) {
     if (!s.opts[k]) return;
-    s.k = k;
+    s.k = k; s.orientNow = null;
     setPeek(s, false);
-    if (s.frame) s.frame.src = s.opts[k].src; else load(s);
+    if (s.frame) { s.frame.src = s.opts[k].src; fit(s); } else load(s);
     if (current === s.n) syncVariants();
   }
   function stepVariant(d) {
@@ -344,7 +357,8 @@
   /* ---------- fit and full screen ---------- */
   function fit(s) {
     var stage = s.el.querySelector(".stage"), devEl = s.el.querySelector(".device");
-    var base = dev(s), d = s.size || base, full = stage.classList.contains("full");  /* s.size: a smaller phone, shown at true relative size */
+    var base = dev(s), d = s.size ? (turned(s, DEVICES[s.device] || DEVICES.phone) ? swap(s.size) : s.size) : base, full = stage.classList.contains("full");
+    devEl.classList.toggle("landscape", turned(s, DEVICES[s.device] || DEVICES.phone));  /* s.size: a smaller phone, shown at true relative size */
     var scr = s.el.querySelector(".screen");
     var size = function (w, hgt) {
       scr.style.width = w; scr.style.height = hgt;
@@ -475,13 +489,14 @@
     else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { stepVariant(e.key === "ArrowRight" ? 1 : -1); }
   });
 
-  /* messages from prototypes: { type: "uxs:scene", scene: "<id>" } · { type: "uxs:peek", on: true|false } */
+  /* messages from prototypes: { type: "uxs:scene", scene: "<id>" } · { type: "uxs:peek", on: true|false } · { type: "uxs:orientation", orientation } */
   window.addEventListener("message", function (e) {
     var m = e.data || {};
     S.forEach(function (s) {
       if (!s.frame || s.frame.contentWindow !== e.source) return;
       if (m.type === "uxs:scene" && (F.scenes || {})[m.scene]) setScene(s, m.scene);
       if (m.type === "uxs:peek") setPeek(s, m.on);
+      if (m.type === "uxs:orientation") { s.orientNow = m.orientation === "landscape" ? "landscape" : "portrait"; fit(s); }
     });
   });
 
