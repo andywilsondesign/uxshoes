@@ -164,7 +164,7 @@ Decided against: a strength setting, ordering by relevance, and an undersized-ta
 The aim is to make reach felt as effort, not drawn as a crude hand or a heat map. (Jointed and fully drawn hands were tried on 8 Dec and dropped: the more real they looked, the stranger they felt.)
 
 - **Phone only, held upright.** Sideways, or on a tablet, people use both hands, so the condition isn't offered there.
-- **A thumb, not a hand:** one rounded shape with a nail, solid white with a black outline. It comes in from the lower-right edge, where a right hand grips, and hides what's under it, as a real thumb does. The kit works it out inside the prototype, because only the prototype knows where the pointer is; the viewer draws it above rain, glare and the other overlays, because a thumb sits on top of the glass.
+- **A thumb, not a hand:** one rounded shape with a nail, solid white with a black outline. It comes in from the lower-right edge, where a right hand grips, and hides what's under it, as a real thumb does. The kit works it out inside the prototype, because only the prototype knows where the pointer is; the viewer draws it in front of the whole device (above rain, glare and the other overlays, and over the bezel, running off the edge), because a thumb is nearer the eye than the phone.
 - **It follows the pointer,** pivoting from its base and stretching towards wherever you point.
 - **Reach has three zones:**
   - **easy:** taps land normally;

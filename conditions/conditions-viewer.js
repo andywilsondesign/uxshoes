@@ -355,13 +355,15 @@
         setTimeout(function () { frame.classList.remove("cond-regrip"); }, 700);
       }
     });
-    /* one hand free: the kit works out the thumb; the viewer draws it here, above every overlay on the screen
-       (rain, glare, sight loss), because a thumb sits on top of the glass, not under the drops */
+    /* one hand free: the kit works out the thumb; the viewer draws it on the frame, in front of the whole device:
+       above the screen's overlays (rain, glare, sight loss) and over the bezel, running off the edge to the hand */
     var thumbEl = null;
     function drawThumb(m) {
       if (m.off || !on.onehand) { if (thumbEl) { thumbEl.parentNode.removeChild(thumbEl); thumbEl = null; } return; }
-      if (!thumbEl) { thumbEl = el("div", "k-thumb cond-thumb", "<i></i>"); thumbEl.setAttribute("aria-hidden", "true"); screen.appendChild(thumbEl); }
-      thumbEl.style.left = m.left + "px"; thumbEl.style.top = m.top + "px"; thumbEl.style.height = m.height + "px";
+      if (!thumbEl) { thumbEl = el("div", "k-thumb cond-thumb", "<i></i>"); thumbEl.setAttribute("aria-hidden", "true"); (frame || screen).appendChild(thumbEl); }
+      var ox = frame ? screen.offsetLeft : 0, oy = frame ? screen.offsetTop : 0, root = 90;   /* root: how far it runs on past the pivot, off the device */
+      thumbEl.style.left = (m.left + ox) + "px"; thumbEl.style.top = (m.top + oy) + "px"; thumbEl.style.height = (m.height + root) + "px";
+      thumbEl.style.transformOrigin = "50% " + m.height + "px";
       thumbEl.style.transform = "rotate(" + m.angle.toFixed(1) + "deg)";
       thumbEl.className = "k-thumb cond-thumb k-" + m.zone + (thumbEl.classList.contains("k-regrip") ? " k-regrip" : "");
     }
