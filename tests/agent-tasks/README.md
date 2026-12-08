@@ -17,4 +17,4 @@ The check must pass with no errors and no failed expectations. Then look at it: 
 | [05-condition](05-condition.json) | Add a 'Fogged screen' condition to the example only (not the template), in the Surroundings group, and turn it on for 'Ride there'. |
 | [06-import-prototype](06-import-prototype.json) | Here's my prototype (an HTML page of a parking-payment screen). Put it in a new UXShoes project: one scenario, a driver on a phone at a dark car park with gloves on, in landscape. |
 
-For task 06, give the agent any small HTML page of your own as the prototype.
+For task 06, give the agent a small HTML page as the prototype: a parking payment screen showing a total of £4.60 (the check looks for that text in the imported variant, so a placeholder can't pass).

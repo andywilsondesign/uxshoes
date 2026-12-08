@@ -145,4 +145,4 @@ Every word the viewer shows, so you can rename or translate them: `labels: { hom
 
 ## credit (optional)
 
-`credit: false` removes the "Made with UXShoes" link. The licence allows it, but we'd love you to keep it.
+`credit: false` removes the "Made with UXShoes by Andy Wilson Design" link. The licence allows it, but we'd love you to keep it.

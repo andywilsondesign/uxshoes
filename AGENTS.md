@@ -54,7 +54,7 @@ Field-by-field detail: [docs/content.md](docs/content.md). Prototype calls: [doc
 2. **No client content in the template,** and none in any commit to the public repo: no client names, people, places, screenshots or internal IDs. `tools/leak_check.py` checks generic patterns; a project's own list of private terms stays outside the repo (`UXSHOES_LEAK_TERMS=/path/terms.txt`).
 3. **Keep visible text short.** Panels hold about 40 words; detail goes in collapsibles.
 4. **Conditions are approximations.** Never describe one as what a person "sees". Say what design need it argues for. Keep the README's "what this is, and what it isn't" section.
-5. **Ask before you assume.** Where the user hasn't said something, use a sensible default and tell them what you assumed.
+5. **Assume sensibly, and say so.** Where the user hasn't said something and you can't ask, use a sensible default and list what you assumed when you report back.
 6. **Write in the user's language;** this repo is written in UK English.
 
 ## 5. Check before you finish
@@ -74,7 +74,7 @@ Then open the project's `index.html` and look at it, or take a headless screensh
   --hide-scrollbars --window-size=1440,900 --virtual-time-budget=5000 --screenshot=shot.png "file:///…/my-project/index.html"
 ```
 
-Each scenario is one screen tall; a `#scenario-id` URL can screenshot blank in headless Chrome, so hide the others with a test copy if you need one scenario. Look at the screenshot before you say it works.
+To screenshot one scenario, add `?only=<scenario-id>` to the address (a `#scenario-id` address can come out blank in headless Chrome). Conditions can be added the same way: `?only=pay&conditions=glare`. Look at the screenshot before you say it works.
 
 ## 6. Agent task tests
 

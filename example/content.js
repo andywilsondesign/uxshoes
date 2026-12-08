@@ -62,7 +62,7 @@ window.UXS = {
         { type: "eyebrow", text: "Collect" }, { type: "title", text: "Sign and collect" }, { type: "people" },
         { type: "lead", text: "Give the code and your name, sign, and leave with the shoes." },
         { type: "note", text: "A busy counter, a queue behind you. Two variants: your full name shown, or kept private." },
-        { type: "collapsible", title: "Steps", blocks: [ { type: "list", items: ["Type any four digits, then your name, then sign", "Switch variant (← →): who else can read your name?", "Turn on Macular degeneration: find the code boxes"] } ] }
+        { type: "collapsible", title: "Steps", blocks: [ { type: "list", items: ["Type any four digits, then your name, then sign", "Switch variant (← →): who else can read your name, or see your signature?", "Turn on Macular degeneration: find the code boxes"] } ] }
       ] }
   ]
 };

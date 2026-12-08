@@ -18,7 +18,7 @@
   .pad button { height: 64px; font: inherit; font-size: 24px; border: 0; border-radius: 12px; background: var(--k-soft); }
   .right { border-left: 1px solid var(--k-line); padding-left: 32px; display: flex; flex-direction: column; }
   .parcel { display: flex; gap: 14px; align-items: center; background: var(--k-soft); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
-  .box { width: 52px; height: 44px; background: #c9a87a; border-radius: 6px; }
+  .box { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; mix-blend-mode: multiply; }
   canvas { flex: 1; width: 100%; border: 2px dashed #ccc; border-radius: 12px; touch-action: none; background: #fff; min-height: 180px; }
   .row { display: flex; gap: 12px; margin-top: 14px; } .row .k-btn { flex: 1; }
   .locked { opacity: .35; pointer-events: none; }
@@ -28,7 +28,16 @@
   body.private .name { margin-bottom: 0; } body.private .name input { -webkit-text-security: disc; letter-spacing: .08em; }
   body.private.peek .name input { -webkit-text-security: none; }
   .match { color: #1e7a3c; font-weight: 600; }
-  .done { display: none; flex: 1; place-items: center; text-align: center; } body.ok main { display: none; } body.ok .done { display: grid; }
+  .done { display: none; flex: 1; place-items: center; text-align: center; padding: 0 60px; } body.ok main { display: none; } body.ok .done { display: grid; }
+  .done img { width: 360px; max-width: 60%; height: auto; display: block; margin: 0 auto 8px; }
+  .done h2 { font-size: 30px; margin-bottom: 10px; } .done .line { font-size: 18px; max-width: 34em; margin: 0 auto 14px; line-height: 1.45; }
+  /* private: once signed, the signature is blurred; hold the eye to see it */
+  .sigwrap { position: relative; flex: 1; display: flex; }
+  .sigshow { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); align-items: center; gap: 8px;
+    font: inherit; font-size: 15px; padding: 10px 16px; border: 1px solid var(--k-line); border-radius: 999px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  body.private.signed:not(.drawing) .sigshow { display: flex; }
+  body.private.signed:not(.drawing):not(.sigpeek) canvas { filter: blur(7px); }
+  body.private.sigpeek .sigshow { opacity: .4; }
 </style>
 </head>
 <body class="tablet">
@@ -41,16 +50,16 @@
       <p class="meta" id="msg" role="status" style="margin-top:14px"></p>
     </div>
     <div class="right locked" id="right">
-      <div class="parcel"><div class="box"></div><div><b>Walking shoes</b><div class="meta" style="margin:0">1 parcel · Stride &amp; Co</div></div></div>
+      <div class="parcel"><img class="box" src="img/shoe.jpg" alt=""><div><b>Walking shoes</b><div class="meta" style="margin:0">1 parcel · Stride &amp; Co</div></div></div>
       <label class="meta" for="nm" style="margin:0 0 6px;display:block">Your full name, as on the order</label>
       <div class="name"><input id="nm" autocomplete="off" spellcheck="false"><button class="k-btn k-ghost show" id="show" type="button">Show</button></div>
       <p class="meta priv" style="margin:6px 0 12px">Hidden as you type. Only a match is shown to the assistant.</p>
       <div class="meta" style="margin:0 0 8px">Sign here</div>
-      <canvas id="sig" aria-label="Signature area"></canvas>
+      <div class="sigwrap"><canvas id="sig" aria-label="Signature area"></canvas><button type="button" class="sigshow" id="sigshow"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>Hold to show</button></div>
       <div class="row"><button class="k-btn k-ghost" id="clear">Clear</button><button class="k-btn" id="ok">Confirm collection</button></div>
     </div>
   </main>
-  <div class="done" role="status"><div><h2>Collected. Enjoy the walk.</h2><p class="meta">A receipt is on its way.</p></div></div>
+  <div class="done" role="status"><div><img src="img/shoe.jpg" alt="Your walking shoes"><h2>They’re yours. Try them on.</h2><p class="line">A desk, a downpour, a ride through traffic, a crowded counter: you’ve just walked the whole way in someone else’s shoes.</p><p class="meta">A receipt is on its way.</p></div></div>
 <script>
   if (/[?&]private=1/.test(location.search)) document.body.classList.add("private");
   var show = document.getElementById("show");
@@ -75,10 +84,12 @@
   var c = document.getElementById("sig"), x = c.getContext("2d"), down = false, inked = false;
   function size() { var r = c.getBoundingClientRect(); c.width = r.width; c.height = r.height; x.lineWidth = 3; x.lineCap = "round"; x.strokeStyle = "#1f2328"; }
   function at(e) { var r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-  c.onpointerdown = function (e) { down = true; var p = at(e); x.beginPath(); x.moveTo(p[0], p[1]); };
+  c.onpointerdown = function (e) { down = true; document.body.classList.add("drawing"); var p = at(e); x.beginPath(); x.moveTo(p[0], p[1]); };
   c.onpointermove = function (e) { if (!down) return; var p = at(e); x.lineTo(p[0], p[1]); x.stroke(); inked = true; };
-  window.onpointerup = function () { down = false; };
-  document.getElementById("clear").onclick = function () { x.clearRect(0, 0, c.width, c.height); inked = false; };
+  window.addEventListener("pointerup", function () { down = false; document.body.classList.remove("drawing", "sigpeek"); document.body.classList.toggle("signed", inked); });
+  var sigshow = document.getElementById("sigshow");
+  sigshow.onpointerdown = function (e) { e.stopPropagation(); document.body.classList.add("sigpeek"); };
+  document.getElementById("clear").onclick = function () { x.clearRect(0, 0, c.width, c.height); inked = false; document.body.classList.remove("signed"); };
   document.getElementById("ok").onclick = function () {
     if (!document.getElementById("nm").value.trim()) { msg.textContent = "Please add your name."; return; }
     if (!inked) { msg.textContent = "Please sign first."; return; }

@@ -15,5 +15,11 @@ A variant is one design for a scenario. Several variants of the same moment can 
    - If the design needs landscape: `orientation: "landscape"` on the variant, or `UXSKIT.orientation("landscape")` at the moment it's needed.
 2. **Register it** in the scenario's `variants`: `{ name: "Code on screen", src: "screens/return-code.html" }`. 2–5 neutral words; no "recommended".
    - Two variants can share a page with a query string: `screens/collect.html?private=1`, read with `new URLSearchParams(location.search)`.
-3. **Already have a prototype elsewhere?** Copy its HTML into `screens/`, add the kit's two lines to its `<head>`, and set the body class. A prototype on the web can be a `src` address, but kit conditions won't reach it.
+3. **Bringing in a prototype someone already made?**
+   - Copy it into `screens/<scenario>-<short-name>.html`. Leave their original untouched.
+   - Add the kit's two lines at the **top** of its `<head>`, before its own styles, so its own styles win. Set the body class.
+   - If it was designed for landscape, add `<script>if (UXSKIT.alone) UXSKIT.orientation("landscape")</script>` after the kit, so it also opens sideways on its own (in the viewer, the variant's `orientation` does it).
+   - **Saves:** route the action that would reach a server (pay, send, save) through `UXSKIT.save()`, so No signal and Slow device act on it, and show a short waiting and failure message. Change nothing else, and tell them exactly what you changed.
+   - Anything with real people's data in it: replace it with made-up data and say so.
+   - A prototype on the web can be a `src` address, but kit conditions won't reach it.
 4. **Check:** `python3 tools/check.py <project>`; open the page on its own and in the viewer; try two conditions on it.

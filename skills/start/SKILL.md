@@ -34,14 +34,14 @@ If they say "skip", choose a sensible default and remember to say so at the end.
 ## 2. Make the project folder
 
 - Pick a short folder name from the answers (lower case, hyphens), e.g. `bike-hire/`, at the repo root beside `example/`.
-- Copy only `example/index.html` into it (the page that loads the engine) and change its `<title>` and `claude:search` description. Keep the `../viewer/`, `../conditions/` paths.
+- Copy only `example/index.html` into it (the page that loads the engine) and change its `<title>` (the project name) and its `claude:search` description (one or two plain sentences: what the project is, who it's for, which devices). Keep the `../viewer/`, `../conditions/` paths.
 - Create `content.js`, `screens/` and `scenes/` (copy `example/scenes/README.md` and rewrite its table and prompt for the new scenes).
 
 ## 3. Build three scenarios
 
 One per thing they're trying to get done (question 4), in the order they'd happen. For each one:
 
-- `device` from question 1 (the one they'd use for that task); `orientation: "landscape"` only if the task needs it.
+- `device` from question 1 (the one they'd use for that task). `orientation: "landscape"` if they asked for it, or if the device sits sideways for the task (in a dashboard holder, on a counter, a wide table or a signature); otherwise portrait.
 - `people` from question 2.
 - A scene from question 3: `{ label, tint }` with a muted tint. Images come later (`skills/add-scene`).
 - **Default conditions** that fit the place and the person. Pick at most three, from what the answers say:
@@ -58,7 +58,11 @@ One per thing they're trying to get done (question 4), in the order they'd happe
   | get interrupted a lot (calls, customers) | `interrupt` |
 
   Leave sight and colour conditions off by default; they're there in the menu for anyone to try.
-- A screen, `screens/<scenario-id>.html`, from the template in `docs/kit.md`: a `k-bar` with the task, a few `k-skel` blocks for what's not designed yet, and one `k-btn` for the main action. Anything that would save goes through `UXSKIT.save()`.
+
+  - **More than three fit?** Turn on the three that matter most for that moment and name the others in the panel's Steps ("Also try: One hand free").
+  - **Interrupted** brings up a call screen a few seconds after opening, which hides the design. Prefer it in Steps over on by default.
+  - **Nothing fits** (for example darkness: "Low light" isn't built yet)? Say so in the panel's note and in your report, rather than picking something close.
+- A screen, `screens/<scenario-id>-sketch.html`, from the template in `docs/kit.md`: a `k-bar` with the task, a few `k-skel` blocks for what's not designed yet, and one `k-btn` for the main action. Anything that would save goes through `UXSKIT.save()`. Register it as a variant named "First sketch". If they gave you a prototype for this scenario, use it instead (`skills/add-variant`, step 3) and make no sketch.
 - A panel: eyebrow (the group), title, people, a lead (what they're trying to do, one line), a note (where they are and why those conditions are on), and a `Steps` collapsible with two or three things to try.
 
 Write `content.js` in the shape of `example/content.js`; fields are in `docs/content.md`.

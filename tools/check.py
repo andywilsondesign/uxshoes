@@ -86,6 +86,7 @@ def check(folder):
     if not os.path.isfile(page):
         return None, ["no index.html in " + folder], []
     d = load(page)
+    d["folder"] = folder
     E += d["errors"]
     U = d["uxs"]
     if not d["engine"]:
@@ -236,6 +237,16 @@ def expect(d, spec):
                 return False
             if want.get("has_scene") and not s.get("scenes"):
                 return False
+            if "variant_src_matches" in want and not any(re.search(want["variant_src_matches"], v.get("src", ""), re.I) for v in s.get("variants") or []):
+                return False
+            if "variant_file_contains" in want:
+                found = False
+                for v in s.get("variants") or []:
+                    f = local(d["folder"], v.get("src") or "")
+                    if f and os.path.isfile(f) and re.search(want["variant_file_contains"], open(f, encoding="utf-8", errors="replace").read(), re.I):
+                        found = True
+                if not found:
+                    return False
             if "name_matches" in want and not re.search(want["name_matches"], s.get("name", ""), re.I):
                 return False
             return True

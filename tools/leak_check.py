@@ -94,7 +94,7 @@ def main():
     if hits:
         print("\n%d finding(s). Nothing may be pushed until these are removed (history included)." % len(seen))
         sys.exit(1)
-    print("Leak check clean: %d private term(s) and %d generic pattern(s), files%s." % (len(terms), len(PATTERNS), "" if "--no-history" in argv else " and git history"))
+    print("Leak check clean: %d private term(s) and %d generic pattern(s), files%s." % (len(terms), len(PATTERNS), "" if "--no-history" in argv else " and git history" if os.path.isdir(os.path.join(ROOT, ".git")) else " (no git history here, so none checked)"))
     if not terms:
         print("Note: no private terms list given, so only generic patterns were checked.")
 

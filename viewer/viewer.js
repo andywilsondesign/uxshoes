@@ -18,6 +18,7 @@
 (function () {
   "use strict";
   var F = window.UXS || {}, S = F.scenarios || [];
+  var QUERY = location.search;   /* read before the address changes as you move between scenarios */
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
   var h = function (tag, attrs, html) {
     var e = document.createElement(tag);
@@ -458,7 +459,7 @@
     sel.value = k === -1 ? "index" : S[k].id;
     $("#prev").disabled = k === -1; $("#next").disabled = k === S.length - 1;
     syncVariants();
-    try { history.replaceState(null, "", k === -1 ? location.pathname : "#" + S[k].id); } catch (_) {}
+    try { history.replaceState(null, "", k === -1 ? location.pathname + QUERY : QUERY + "#" + S[k].id); } catch (_) {}
   }
   function check() {
     var vh = window.innerHeight, best = -1, bestArea = 0;
@@ -524,6 +525,10 @@
     });
   });
 
+  /* ?only=<scenario-id> shows that scenario alone, with no index: for screenshots and sending one moment */
+  var only = (QUERY.match(/[?&]only=([^&]+)/) || [])[1];
+  if (only && byId[decodeURIComponent(only)]) document.head.insertAdjacentHTML("beforeend", "<style>#index{display:none!important} .sec{display:none!important} #" +
+    decodeURIComponent(only).replace(/[^a-z0-9-]/gi, "") + "{display:grid!important}</style>");
   var start = location.hash.replace("#", "");
   if (byId[start]) setTimeout(function () { document.getElementById(start).scrollIntoView(); check(); }, 50);
 })();

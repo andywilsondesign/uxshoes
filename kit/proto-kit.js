@@ -95,10 +95,13 @@
     var rc = 0.85 * W, rm = 1.15 * W;
     return { d: d, px: px, py: py, rc: rc, rm: rm, zone: d <= rc ? "easy" : d <= rm ? "stretch" : "out" };
   }
-  /* The thumb has three bones (metacarpal, from off the edge; proximal; distal, with the nail) and bends at its
-     two joints to put its tip on the pointer: reaching far it straightens, close in it folds, as a real thumb
-     does. Solved by cyclic coordinate descent, a few passes per move. Opaque, because a thumb hides what's under it. */
-  var BONES = [.46, .31, .23], FLEX = [-80, 10];   /* share of the full reach; joint limits in degrees (negative curls in) */
+  /* The thumb has three bones (metacarpal, from off the edge; proximal; distal) and bends at its two joints
+     to put its tip on the pointer: reaching far it straightens, close in it folds, as a real thumb does.
+     Solved by cyclic coordinate descent, a few passes per move. In the viewer, the viewer draws the whole hand
+     (thumb, palm and fingers round the device) from the points sent here; opened alone, the kit draws the thumb.
+     A sketch: black outline, solid white, so it hides what's under it, as a thumb does. */
+  var BONES = [.46, .31, .23], FLEX = [-70, 8];   /* share of the full reach; joint limits in degrees (negative curls in) */
+  var WIDTH = [86, 72, 62];                        /* bone widths in px: a thumb is the same size on any screen */
   var joints = [0, -20, -20];                      /* base angle (absolute), then the two joint bends, in degrees */
   function chain(px, py, R) {
     var pts = [[px, py]], a = 0;
@@ -119,23 +122,34 @@
       if (k > 0) joints[k] = Math.max(FLEX[0], Math.min(FLEX[1], joints[k]));
     }
     p = chain(r.px, r.py, R);
-    var segs = thumb.children, a = 0;
-    for (k = 0; k < 3; k++) {
-      a += joints[k]; var L = BONES[k] * R, w = parseFloat(segs[k].getAttribute("data-w"));
-      segs[k].style.width = w + "px"; segs[k].style.height = (L + w * .5) + "px";
-      segs[k].style.transform = "translate(" + (p[k][0] - w / 2).toFixed(1) + "px," + (p[k][1] - L - w * .25).toFixed(1) + "px) rotate(" + (a + 90).toFixed(1) + "deg)";
-      segs[k].style.transformOrigin = "50% " + (L + w * .25).toFixed(1) + "px";
-    }
-    thumb.className = "k-thumb k-" + r.zone + (thumb.classList.contains("k-regrip") ? " k-regrip" : "");
+    thumb.setAttribute("data-tip", p[3][0].toFixed(1) + "," + p[3][1].toFixed(1));
+    thumb.setAttribute("class", "k-thumb k-" + r.zone);
+    if (!alone) window.parent.postMessage({ type: "cond:thumb", pts: p, widths: WIDTH, zone: r.zone }, "*");
+    else thumb.innerHTML = UXSKIT.handInk(p, WIDTH);
   }
+  /* the sketch: every bone stroked in black, then again in white a little narrower, so the joints merge into one outline;
+     creases at the two joints. Shared with the viewer's drawing, which adds the palm and fingers. */
+  UXSKIT.handInk = function (p, w, extra) {
+    var seg = function (a, b, wd, cls) { return '<line class="' + cls + '" x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke-width="' + wd.toFixed(1) + '"/>'; };
+    var parts = (extra || []).concat([[p[0], p[1], w[0]], [p[1], p[2], w[1]], [p[2], p[3], w[2]]]);
+    var ink = parts.map(function (s) { return seg(s[0], s[1], s[2] + 7, "k-ink"); }).join("");
+    var fill = parts.map(function (s) { return seg(s[0], s[1], s[2], "k-fill"); }).join("");
+    var crease = [1, 2].map(function (k) {
+      var a = p[k - 1], b = p[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m, h = w[k] * .28;
+      return '<path class="k-crease" d="M' + (p[k][0] - nx * h).toFixed(1) + " " + (p[k][1] - ny * h).toFixed(1) + " Q" + (p[k][0] + dx / m * 5).toFixed(1) + " " + (p[k][1] + dy / m * 5).toFixed(1) + " " + (p[k][0] + nx * h).toFixed(1) + " " + (p[k][1] + ny * h).toFixed(1) + '"/>';
+    }).join("");
+    return ink + fill + crease;
+  };
   function restThumb() { aimThumb(innerWidth * 0.58, innerHeight * 0.72); }
   function oneHand(on) {
     if (on && !thumb) {
-      thumb = document.createElement("div"); thumb.className = "k-thumb"; thumb.setAttribute("aria-hidden", "true");
-      thumb.innerHTML = '<i class="k-bone k-meta" data-w="86"></i><i class="k-bone k-prox" data-w="72"></i><i class="k-bone k-tip" data-w="64"><b></b></i>';
+      thumb = document.createElementNS("http://www.w3.org/2000/svg", "svg"); thumb.setAttribute("class", "k-thumb"); thumb.setAttribute("aria-hidden", "true");
       joints = [0, -20, -20];
       document.documentElement.appendChild(thumb); restThumb();
-    } else if (!on && thumb) { thumb.parentNode.removeChild(thumb); thumb = null; }
+    } else if (!on && thumb) {
+      thumb.parentNode.removeChild(thumb); thumb = null;
+      if (!alone) window.parent.postMessage({ type: "cond:thumb", off: true }, "*");
+    }
   }
   document.addEventListener("pointermove", function (e) { if (thumb) aimThumb(e.clientX, e.clientY); }, true);
   document.addEventListener("mouseleave", function () { if (thumb) restThumb(); });
@@ -149,7 +163,6 @@
     if (gazing()) window.parent.postMessage({ type: "cond:look", out: true }, "*");
   });
   function regrip() {
-    if (thumb) { thumb.classList.add("k-regrip"); setTimeout(function () { if (thumb) thumb.classList.remove("k-regrip"); }, 650); }
     if (!alone) window.parent.postMessage({ type: "cond:regrip" }, "*");
   }
   UXSKIT.reach = reach;

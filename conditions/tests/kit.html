@@ -112,14 +112,14 @@
 
     /* one hand free: thumb follows the pointer; far corner needs a regrip */
     D = doc(); api.set(["onehand"]); await wait(100);
-    var th = D.querySelector(".k-thumb");
-    check("One hand: a thumb appears", !!th);
+    var th = stage.querySelector(".cond-hand");
+    check("One hand: a hand appears, drawn over the device", !!th && th.querySelectorAll(".k-ink").length >= 9, th ? th.querySelectorAll(".k-ink").length + " strokes" : "none");
     var W = fr.contentWindow, mv = function (x, y) { D.dispatchEvent(new W.PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y })); };
-    var tipAt = function () { var r = th.querySelector(".k-tip").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    var bend = function () { return th.querySelectorAll(".k-bone")[1].style.transform + " | " + th.querySelector(".k-tip").style.transform; };
-    mv(300, 600); var t1 = bend(); mv(40, 100); var t2 = bend();
+    var tipAt = function () { return th.getAttribute("data-tip").split(",").map(Number); };
+    var bend = function () { return th.innerHTML; };
+    mv(300, 600); await wait(40); var t1 = bend(); mv(40, 100); await wait(40); var t2 = bend();
     check("One hand: the thumb follows the pointer", t1 !== t2, "moved");
-    mv(200, 520); var near = tipAt();
+    mv(200, 520); await wait(40); var near = tipAt();
     check("One hand: the thumb's tip reaches a point in easy reach", Math.hypot(near[0] - 200, near[1] - 520) < 60, "tip centre " + near.map(Math.round).join(","));
     check("One hand: the top-left corner is out of reach", W.UXSKIT.reach(30, 80).zone === "out" && W.UXSKIT.reach(200, 560).zone === "easy");
     var sv3 = D.getElementById("save"), n3 = 0, f3 = function () { n3++; }; sv3.addEventListener("click", f3);
@@ -132,7 +132,7 @@
     check("One hand: a far tap waits for a regrip, then lands", mid === 0 && any === 1, "after 60 ms: " + mid + ", after 1 s: " + any);
     check("One hand: the phone slides in the hand on a regrip", regripped);
     api.set([]); await wait(100);
-    check("One hand: the thumb goes when turned off", !D.querySelector(".k-thumb"));
+    check("One hand: the hand goes when turned off", !stage.querySelector(".cond-hand") && !D.querySelector(".k-thumb"));
 
     /* combinations: kit conditions together all stay switched on */
     D = doc(); api.set(["gloves", "slow", "nosignal", "bigtext", "rain", "onehand"]); await wait(100);
@@ -150,7 +150,7 @@
     fr.contentWindow.postMessage({ type: "cond:set", on: ["rain", "onehand"], device: { name: "laptop", input: "pointer", hand: false } }, "*");
     await wait(2500); D.removeEventListener("click", fs, true);
     check("Pointer device: rain sends no stray taps", stray === 0, stray + " stray");
-    check("Pointer device: no thumb for one hand", !D.querySelector(".k-thumb"));
+    check("Pointer device: no thumb for one hand", !D.querySelector(".k-thumb") && !document.querySelector(".cond-hand"));
     fr.contentWindow.postMessage({ type: "cond:set", on: [], device: { name: "phone", input: "touch", hand: true } }, "*"); await wait(100);
 
     document.body.setAttribute("data-results", JSON.stringify(R));

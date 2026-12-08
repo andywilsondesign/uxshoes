@@ -21,6 +21,8 @@ Every screen loads the kit. It frames the page when opened on its own, gives you
 
 Draw only the screen, at its native size. The viewer draws the device and the scene.
 
+Load the kit first in `<head>`, before your own styles, so yours win. A landscape design opened on its own needs `UXSKIT.orientation("landscape")` (in the viewer, the variant's `orientation` does it).
+
 ## Building blocks
 
 | Class | What it is |
