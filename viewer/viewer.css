@@ -41,7 +41,8 @@ select:disabled { color: var(--faint); cursor: default; background-color: var(--
 :focus-visible { outline: 2px solid #2f6fdb; outline-offset: 2px; }
 
 /* Index */
-.index { scroll-snap-align: start; padding: calc(var(--head) + 40px) 40px 60px; max-width: 1240px; margin: 0 auto; }
+.index { scroll-snap-align: start; padding: calc(var(--head) + 40px) 40px 60px; max-width: 1240px; margin: 0 auto;
+  min-height: 100vh; box-sizing: border-box; }   /* at least a window tall, so a short filtered list never shows the next section */
 .index h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.01em; }
 .index .lede { color: var(--muted); margin: 0 0 24px; font-size: 16px; max-width: 760px; }
 .index .lede p { margin: 0 0 8px; }
@@ -76,8 +77,10 @@ table.jobs.small td, table.jobs.small th { padding: 8px 12px; font-size: 13.5px;
 
 /* Section */
 .sec { scroll-snap-align: start; height: 100vh; min-height: 620px; padding-top: var(--head); box-sizing: border-box;
-  display: grid; grid-template-columns: minmax(320px, 1fr) 2fr; border-top: 1px solid var(--line); }
-.left { background: var(--panel); padding: 40px 40px 44px; overflow-y: auto; border-right: 1px solid var(--line); }
+  display: grid; grid-template-columns: max(320px, 33.333%) minmax(0, 1fr); border-top: 1px solid var(--line);
+  transition: grid-template-columns .42s cubic-bezier(.4, 0, .2, 1); }
+.left { background: var(--panel); padding: 40px 40px 44px; overflow-y: auto; border-right: 1px solid var(--line);
+  width: max(320px, 33.333vw); box-sizing: border-box; transition: opacity .3s ease, visibility 0s; }  /* fixed width: it slides under the stage */
 .eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
 .left h2 { font-size: 24px; margin: 4px 0 10px; letter-spacing: -.01em; line-height: 1.15; }
 .who-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
@@ -90,10 +93,13 @@ table.jobs.small td, table.jobs.small th { padding: 8px 12px; font-size: 13.5px;
 .block h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
 details { border-top: 1px solid var(--line); padding: 8px 0; }
 details:last-of-type { border-bottom: 1px solid var(--line); }
-summary { cursor: pointer; font-weight: 600; font-size: 13.5px; list-style: none; display: flex; align-items: baseline; }
+summary { cursor: pointer; font-weight: 600; font-size: 13.5px; list-style: none; display: flex; align-items: center; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; color: var(--muted); margin-left: auto; }
-details[open] summary::after { content: "–"; }
+/* a chevron: down when closed, up when open */
+summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 3px auto; border-right: 1.7px solid var(--muted); border-bottom: 1.7px solid var(--muted);
+  transform: rotate(45deg); transition: transform .2s ease, margin .2s ease; }
+details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -3px; }
+summary:hover::after { border-color: var(--ink); }
 summary .n { color: var(--muted); font-weight: 400; margin-left: 6px; }
 details ul { margin: 8px 0 2px; padding-left: 0; list-style: none; }
 details li { font-size: 13px; padding: 5px 0; border-bottom: 1px dashed var(--soft); }
@@ -173,16 +179,24 @@ body.has-full { overflow: hidden; }
 .lip:hover { width: 24px; color: var(--ink); }
 .lip:focus-visible { outline: 2px solid #2f6fdb; outline-offset: 2px; }
 .lip svg { width: 14px; height: 14px; }
-body.panel-hidden .sec { grid-template-columns: 1fr; }
-body.panel-hidden .sec > .left { display: none; }
+body.panel-hidden .sec { grid-template-columns: 0px minmax(0, 1fr); }
+body.panel-hidden .sec > .left { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .42s; }
+.stage { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .sec, .left { transition: none !important; } }
+body.uxs-still .sec, body.uxs-still .left { transition: none !important; }
 .stage.full .lip { display: none; }
+/* with the panel stowed, the credit sits over the stage: move the scene caption clear of it */
+.scene-label { transition: left .42s cubic-bezier(.4, 0, .2, 1); }
+body.panel-hidden .stage:not(.full) .scene-label { left: 272px; }
 
 /* Narrow screens */
 @media (max-width: 860px) {
   .sec { grid-template-columns: 1fr; height: auto; }
   .left { border-right: 0; }
   .lip { display: none; }
-  body.panel-hidden .sec > .left { display: block; }
+  .left { width: auto; }
+  body.panel-hidden .sec { grid-template-columns: 1fr; }
+  body.panel-hidden .sec > .left { opacity: 1; visibility: visible; }
   .stage { height: 80vh; }
   .vh select { min-width: 0; max-width: 46vw; }
   .index { padding: calc(var(--head) + 24px) 18px 40px; }

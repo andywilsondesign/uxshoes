@@ -22,6 +22,12 @@
   canvas { flex: 1; width: 100%; border: 2px dashed #ccc; border-radius: 12px; touch-action: none; background: #fff; min-height: 180px; }
   .row { display: flex; gap: 12px; margin-top: 14px; } .row .k-btn { flex: 1; }
   .locked { opacity: .35; pointer-events: none; }
+  .name { display: flex; gap: 10px; margin-bottom: 12px; }
+  .name input { flex: 1; font: inherit; font-size: 22px; padding: 12px 14px; border: 1px solid #ccc; border-radius: 12px; }
+  .name .show, .priv { display: none; } body.private .name .show { display: block; width: 96px; min-height: 0; } body.private .priv { display: block; }
+  body.private .name { margin-bottom: 0; } body.private .name input { -webkit-text-security: disc; letter-spacing: .08em; }
+  body.private.peek .name input { -webkit-text-security: none; }
+  .match { color: #1e7a3c; font-weight: 600; }
   .done { display: none; flex: 1; place-items: center; text-align: center; } body.ok main { display: none; } body.ok .done { display: grid; }
 </style>
 </head>
@@ -35,14 +41,25 @@
       <p class="meta" id="msg" role="status" style="margin-top:14px"></p>
     </div>
     <div class="right locked" id="right">
-      <div class="parcel"><div class="box"></div><div><b>Blue teapot</b><div class="meta" style="margin:0">1 parcel · Kettle &amp; Co</div></div></div>
+      <div class="parcel"><div class="box"></div><div><b>Walking shoes</b><div class="meta" style="margin:0">1 parcel · Stride &amp; Co</div></div></div>
+      <label class="meta" for="nm" style="margin:0 0 6px;display:block">Your full name, as on the order</label>
+      <div class="name"><input id="nm" autocomplete="off" spellcheck="false"><button class="k-btn k-ghost show" id="show" type="button">Show</button></div>
+      <p class="meta priv" style="margin:6px 0 12px">Hidden as you type. Only a match is shown to the assistant.</p>
       <div class="meta" style="margin:0 0 8px">Sign here</div>
       <canvas id="sig" aria-label="Signature area"></canvas>
       <div class="row"><button class="k-btn k-ghost" id="clear">Clear</button><button class="k-btn" id="ok">Confirm collection</button></div>
     </div>
   </main>
-  <div class="done" role="status"><div><h2>Collected. Thank you.</h2><p class="meta">A receipt is on its way.</p></div></div>
+  <div class="done" role="status"><div><h2>Collected. Enjoy the walk.</h2><p class="meta">A receipt is on its way.</p></div></div>
 <script>
+  if (/[?&]private=1/.test(location.search)) document.body.classList.add("private");
+  var show = document.getElementById("show");
+  show.onpointerdown = function () { document.body.classList.add("peek"); };
+  window.addEventListener("pointerup", function () { document.body.classList.remove("peek"); });
+  document.getElementById("nm").oninput = function () {
+    var ok = this.value.trim().split(/\s+/).length > 1;
+    document.querySelector(".priv").innerHTML = ok ? '<span class="match">✓ Matches the order</span>' : "Hidden as you type. Only a match is shown to the assistant.";
+  };
   var code = "", want = "4821", boxes = document.getElementById("boxes").children, pad = document.getElementById("pad"), msg = document.getElementById("msg");
   ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function (k) {
     var b = document.createElement("button"); b.textContent = k; if (!k) b.style.visibility = "hidden";
@@ -63,6 +80,7 @@
   window.onpointerup = function () { down = false; };
   document.getElementById("clear").onclick = function () { x.clearRect(0, 0, c.width, c.height); inked = false; };
   document.getElementById("ok").onclick = function () {
+    if (!document.getElementById("nm").value.trim()) { msg.textContent = "Please add your name."; return; }
     if (!inked) { msg.textContent = "Please sign first."; return; }
     UXSKIT.save().then(function () { document.body.classList.add("ok"); }, function (e) { msg.textContent = "Not saved: " + e.message + ". Keep the parcel here and try again."; });
   };

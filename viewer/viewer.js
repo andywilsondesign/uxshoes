@@ -487,13 +487,18 @@
       b.innerHTML = hidden ? ICON.right : ICON.left; b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(!hidden));
     });
     if (save) try { localStorage.setItem("uxs-panel", hidden ? "hidden" : "shown"); } catch (e) {}
-    requestAnimationFrame(function () { S.forEach(function (s) { if (s.el) fit(s); }); });
+    /* keep the device fitted while the panel slides: the section in view every frame, the rest at the end */
+    var t0 = performance.now(), cur = current != null && current > -1 ? S[current] : null;
+    (function tick(now) { if (cur && cur.el) fit(cur); if (now - t0 < 480) requestAnimationFrame(tick);
+      else S.forEach(function (s) { if (s.el) fit(s); }); })(t0);
   }
   document.querySelectorAll(".lip").forEach(function (b) {
     b.addEventListener("click", function () { setPanel(!document.body.classList.contains("panel-hidden"), true); });
   });
   var stowed = false; try { stowed = localStorage.getItem("uxs-panel") === "hidden"; } catch (e) {}
+  document.body.classList.add("uxs-still");           /* no slide when the page opens already stowed */
   setPanel(stowed, false);
+  setTimeout(function () { document.body.classList.remove("uxs-still"); }, 60);
   check();
 
   document.addEventListener("keydown", function (e) {
